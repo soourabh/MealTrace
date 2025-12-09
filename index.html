@@ -1,0 +1,5592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MealTrace - Login</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Font Awesome for icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <!-- Google Identity Services Script -->
+    <script src="https://accounts.google.com/gsi/client" async defer></script>
+
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        /* --- Login Screen Styles --- */
+        #login-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .login-card {
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(15px);
+            border-radius: 20px;
+            padding: 3rem;
+            width: 100%;
+            max-width: 450px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+        .btn-guest {
+            background: rgba(255,255,255,0.2);
+            border: 1px solid rgba(255,255,255,0.4);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            transition: all 0.3s;
+            width: 100%;
+            font-weight: 600;
+        }
+        .btn-guest:hover {
+            background: rgba(255,255,255,0.4);
+            transform: translateY(-2px);
+            color: white;
+        }
+
+        /* --- App Styles --- */
+        .hero {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+        .nutrient-card {
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+            color: #1f2933;
+        }
+        .nutrient-card:hover { transform: translateY(-5px); }
+        .food-item {
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            padding: 15px;
+        }
+        .digestion-bar {
+            height: 20px;
+            background: #e9ecef;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        .digestion-progress {
+            height: 100%;
+            background: linear-gradient(90deg, #28a745, #ffc107);
+            transition: width 0.5s ease;
+        }
+        .recipe-modal .modal-content { border-radius: 20px; }
+        .recommendation-card {
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .recommendation-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+        }
+        .btn-add:hover { transform: translateY(-2px); }
+        
+        .user-welcome {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: rgba(255,255,255,0.8);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ======================= LOGIN SCREEN ======================= -->
+    <div id="login-screen">
+        <div class="login-card">
+            <h1 class="text-white fw-bold mb-4">
+                <i class="fas fa-utensils me-2"></i>MealTrace
+            </h1>
+            <p class="text-white-50 mb-4">Login to track your nutrition</p>
+
+            <!-- Google Button Wrapper -->
+            <div class="mb-3 d-flex justify-content-center">
+                <!-- TODO: Replace 'YOUR_GOOGLE_CLIENT_ID' with your actual Google Cloud Console Client ID -->
+                <div id="g_id_onload"
+                    data-client_id="YOUR_GOOGLE_CLIENT_ID"
+                    data-context="signin"
+                    data-ux_mode="popup"
+                    data-callback="handleCredentialResponse"
+                    data-auto_prompt="false">
+                </div>
+                <div class="g_id_signin"
+                    data-type="standard"
+                    data-shape="pill"
+                    data-theme="outline"
+                    data-text="signin_with"
+                    data-size="large"
+                    data-logo_alignment="left">
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center my-3">
+                <hr class="flex-grow-1 border-light opacity-25">
+                <span class="px-2 text-white-50 small">OR</span>
+                <hr class="flex-grow-1 border-light opacity-25">
+            </div>
+
+            <button class="btn btn-guest" onclick="loginAsGuest()">
+                Continue as Guest
+            </button>
+        </div>
+    </div>
+    <!-- ============================================================ -->
+
+
+    <!-- ======================= MAIN APPLICATION ======================= -->
+    <!-- Initially hidden with display:none -->
+    <div id="app-container" style="display: none;">
+        
+        <div class="user-welcome d-flex align-items-center">
+            <span id="user-name" class="me-3 fw-bold">Guest</span>
+            <button class="btn btn-sm btn-outline-light rounded-pill" onclick="logout()">
+                <i class="fas fa-sign-out-alt"></i> Logout
+            </button>
+        </div>
+
+        <div class="container py-5">
+            <div class="text-center mb-5">
+                <h1 class="display-4 text-white fw-bold mb-3">
+                    <i class="fas fa-utensils me-3"></i>MealTrace
+                </h1>
+                <p class="lead text-white-50">
+                    Track nutrients, predict digestion, and get smart meal recommendations.
+                </p>
+            </div>
+
+            <!-- Section 1: Meal Nutrient Checker -->
+            <section id="nutrient-checker" class="mb-5">
+                <div class="hero p-4 text-white">
+                    <h2 class="mb-4"><i class="fas fa-search-plus me-2"></i>Meal Nutrient Checker</h2>
+                    <div id="food-inputs">
+                        <div class="food-item row align-items-center" id="food-item-0">
+                            <div class="col-md-4 mb-2 mb-md-0">
+                                <select class="form-select" id="food-select-0">
+                                    <option value="">Loading foods...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 mb-2 mb-md-0">
+                                <select class="form-select" id="quantity-select-0">
+                                    <option value="">Select Quantity (g)</option>
+                                    <option value="50">50g</option>
+                                    <option value="100">100g</option>
+                                    <option value="150">150g</option>
+                                    <option value="200">200g</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <button class="btn btn-danger btn-sm" onclick="removeFoodItem(0)">
+                                    <i class="fas fa-trash"></i> Remove
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                    <button class="btn btn-add text-white mt-3" onclick="addFoodItem()">
+                        <i class="fas fa-plus me-2"></i>Add Food
+                    </button>
+                    <button class="btn btn-success ms-2 text-white mt-3" onclick="calculateNutrients()">
+                        <i class="fas fa-calculator me-2"></i>Calculate Nutrients
+                    </button>
+                    
+                    <div id="nutrients-display" class="row mt-4" style="display: none;">
+                        <div class="col-md-2 nutrient-card p-3 text-center mb-3 mb-md-0">
+                            <h5>Energy</h5>
+                            <h3 id="energy" class="text-primary">0</h3>
+                            <small>kcal</small>
+                        </div>
+                        <div class="col-md-2 nutrient-card p-3 text-center mb-3 mb-md-0">
+                            <h5>Protein</h5>
+                            <h3 id="protein" class="text-success">0</h3>
+                            <small>g</small>
+                        </div>
+                        <div class="col-md-2 nutrient-card p-3 text-center mb-3 mb-md-0">
+                            <h5>Total Dietary Fibre</h5>
+                            <h3 id="fibre" class="text-warning">0</h3>
+                            <small>g</small>
+                        </div>
+                        <div class="col-md-3 nutrient-card p-3 text-center mb-3 mb-md-0">
+                            <h5>Carbohydrate</h5>
+                            <h3 id="carb" class="text-info">0</h3>
+                            <small>g</small>
+                        </div>
+                        <div class="col-md-3 nutrient-card p-3 text-center mb-3 mb-md-0">
+                            <h5>Total Fat</h5>
+                            <h3 id="fat" class="text-danger">0</h3>
+                            <small>g</small>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Section 2: Next-Meal Helper -->
+            <section id="next-meal" class="mb-5">
+                <div class="hero p-4 text-white">
+                    <h2 class="mb-4"><i class="fas fa-clock me-2"></i>Next-Meal Helper</h2>
+                    <div id="digestion-info" style="display: none;">
+                        <div class="mb-3">
+                            <p><strong>Digestion Time:</strong> <span id="digestion-time">0</span> hours</p>
+                            <div class="digestion-bar">
+                                <div class="digestion-progress" id="digestion-progress" style="width: 0%;"></div>
+                            </div>
+                            <p class="mt-2">
+                                <small>Next meal suggested around: <span id="next-meal-time"></span></small>
+                            </p>
+                        </div>
+
+                        <p id="nutrition-gap" class="mt-3 mb-3"></p>
+
+                        <h5>Recommended Meals (purely Indian, to complement missing nutrients):</h5>
+                        <div id="recommendations" class="row"></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <footer class="mt-5 py-4 border-top border-light text-center text-white-50">
+          <div class="fs-6">
+            Dataset source:&nbsp;
+            <a href="https://www.kaggle.com/datasets/gijoe707/ifct2017" target="_blank" class="text-white text-decoration-underline">
+              Indian Food Composition Tables (IFCT 2017)
+            </a>
+          </div>
+        </footer>
+    </div>
+    <!-- ============================================================ -->
+
+
+    <!-- Recipe Modal -->
+    <div class="modal fade" id="recipeModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content recipe-modal">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="recipeTitle">Recipe</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" id="recipeBody">
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Bootstrap JS bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- 🔴 IFCT JSON DATA  -->
+    <script id="ifct-data" type="application/json">
+    [
+  {
+    "Food code":"A001",
+    "Food name":"Amaranth seed, black",
+    "Energy (kcal)":1490,
+    "Protein (g)":14.59,
+    "Total Dietary Fibre (g)":7.02,
+    "Carbohydrate (g)":59.98,
+    "Total Fat (g)":5.74
+  },
+  {
+    "Food code":"A002",
+    "Food name":"Amaranth seed, pale brown",
+    "Energy (kcal)":1489,
+    "Protein (g)":13.27,
+    "Total Dietary Fibre (g)":7.47,
+    "Carbohydrate (g)":61.46,
+    "Total Fat (g)":5.56
+  },
+  {
+    "Food code":"A003",
+    "Food name":"Bajra",
+    "Energy (kcal)":1456,
+    "Protein (g)":10.96,
+    "Total Dietary Fibre (g)":11.49,
+    "Carbohydrate (g)":61.78,
+    "Total Fat (g)":5.43
+  },
+  {
+    "Food code":"A004",
+    "Food name":"Barley",
+    "Energy (kcal)":1321,
+    "Protein (g)":10.94,
+    "Total Dietary Fibre (g)":15.64,
+    "Carbohydrate (g)":61.29,
+    "Total Fat (g)":1.3
+  },
+  {
+    "Food code":"A005",
+    "Food name":"Jowar",
+    "Energy (kcal)":1398,
+    "Protein (g)":9.97,
+    "Total Dietary Fibre (g)":10.22,
+    "Carbohydrate (g)":67.68,
+    "Total Fat (g)":1.73
+  },
+  {
+    "Food code":"A006",
+    "Food name":"Maize, dry",
+    "Energy (kcal)":1398,
+    "Protein (g)":8.8,
+    "Total Dietary Fibre (g)":12.24,
+    "Carbohydrate (g)":64.77,
+    "Total Fat (g)":3.77
+  },
+  {
+    "Food code":"A007",
+    "Food name":"Maize, tender, local",
+    "Energy (kcal)":502,
+    "Protein (g)":3.57,
+    "Total Dietary Fibre (g)":3.67,
+    "Carbohydrate (g)":22.69,
+    "Total Fat (g)":1.4
+  },
+  {
+    "Food code":"A008",
+    "Food name":"Maize, tender, sweet",
+    "Energy (kcal)":405,
+    "Protein (g)":4.16,
+    "Total Dietary Fibre (g)":3.3,
+    "Carbohydrate (g)":16.42,
+    "Total Fat (g)":1.35
+  },
+  {
+    "Food code":"A009",
+    "Food name":"Quinoa",
+    "Energy (kcal)":1374,
+    "Protein (g)":13.11,
+    "Total Dietary Fibre (g)":14.66,
+    "Carbohydrate (g)":53.65,
+    "Total Fat (g)":5.5
+  },
+  {
+    "Food code":"A010",
+    "Food name":"Ragi",
+    "Energy (kcal)":1342,
+    "Protein (g)":7.16,
+    "Total Dietary Fibre (g)":11.18,
+    "Carbohydrate (g)":66.82,
+    "Total Fat (g)":1.92
+  },
+  {
+    "Food code":"A011",
+    "Food name":"Rice flakes",
+    "Energy (kcal)":1480,
+    "Protein (g)":7.44,
+    "Total Dietary Fibre (g)":3.46,
+    "Carbohydrate (g)":76.75,
+    "Total Fat (g)":1.14
+  },
+  {
+    "Food code":"A012",
+    "Food name":"Rice puffed",
+    "Energy (kcal)":1514,
+    "Protein (g)":7.47,
+    "Total Dietary Fibre (g)":2.56,
+    "Carbohydrate (g)":77.68,
+    "Total Fat (g)":1.62
+  },
+  {
+    "Food code":"A013",
+    "Food name":"Rice, raw, brown",
+    "Energy (kcal)":1480,
+    "Protein (g)":9.16,
+    "Total Dietary Fibre (g)":4.43,
+    "Carbohydrate (g)":74.8,
+    "Total Fat (g)":1.24
+  },
+  {
+    "Food code":"A014",
+    "Food name":"Rice, parboiled, milled",
+    "Energy (kcal)":1471,
+    "Protein (g)":7.81,
+    "Total Dietary Fibre (g)":3.74,
+    "Carbohydrate (g)":77.16,
+    "Total Fat (g)":0.55
+  },
+  {
+    "Food code":"A015",
+    "Food name":"Rice, raw, milled",
+    "Energy (kcal)":1491,
+    "Protein (g)":7.94,
+    "Total Dietary Fibre (g)":2.81,
+    "Carbohydrate (g)":78.24,
+    "Total Fat (g)":0.52
+  },
+  {
+    "Food code":"A016",
+    "Food name":"Samai",
+    "Energy (kcal)":1449,
+    "Protein (g)":10.13,
+    "Total Dietary Fibre (g)":7.72,
+    "Carbohydrate (g)":65.55,
+    "Total Fat (g)":3.89
+  },
+  {
+    "Food code":"A017",
+    "Food name":"Varagu",
+    "Energy (kcal)":1388,
+    "Protein (g)":8.92,
+    "Total Dietary Fibre (g)":6.39,
+    "Carbohydrate (g)":66.19,
+    "Total Fat (g)":2.55
+  },
+  {
+    "Food code":"A018",
+    "Food name":"Wheat flour, refined",
+    "Energy (kcal)":1472,
+    "Protein (g)":10.36,
+    "Total Dietary Fibre (g)":2.76,
+    "Carbohydrate (g)":74.27,
+    "Total Fat (g)":0.76
+  },
+  {
+    "Food code":"A019",
+    "Food name":"Wheat flour, atta",
+    "Energy (kcal)":1340,
+    "Protein (g)":10.57,
+    "Total Dietary Fibre (g)":11.36,
+    "Carbohydrate (g)":64.17,
+    "Total Fat (g)":1.53
+  },
+  {
+    "Food code":"A020",
+    "Food name":"Wheat, whole",
+    "Energy (kcal)":1347,
+    "Protein (g)":10.59,
+    "Total Dietary Fibre (g)":11.23,
+    "Carbohydrate (g)":64.72,
+    "Total Fat (g)":1.47
+  },
+  {
+    "Food code":"A021",
+    "Food name":"Wheat, bulgur",
+    "Energy (kcal)":1430,
+    "Protein (g)":10.84,
+    "Total Dietary Fibre (g)":8.81,
+    "Carbohydrate (g)":69.06,
+    "Total Fat (g)":1.45
+  },
+  {
+    "Food code":"A022",
+    "Food name":"Wheat, semolina",
+    "Energy (kcal)":1396,
+    "Protein (g)":11.38,
+    "Total Dietary Fibre (g)":9.72,
+    "Carbohydrate (g)":68.43,
+    "Total Fat (g)":0.74
+  },
+  {
+    "Food code":"A023",
+    "Food name":"Wheat, vermicelli",
+    "Energy (kcal)":1392,
+    "Protein (g)":9.7,
+    "Total Dietary Fibre (g)":9.28,
+    "Carbohydrate (g)":70.39,
+    "Total Fat (g)":0.45
+  },
+  {
+    "Food code":"A024",
+    "Food name":"Wheat, vermicelli, roasted",
+    "Energy (kcal)":1423,
+    "Protein (g)":10.37,
+    "Total Dietary Fibre (g)":9.55,
+    "Carbohydrate (g)":71.42,
+    "Total Fat (g)":0.49
+  },
+  {
+    "Food code":"B001",
+    "Food name":"Bengal gram, dal",
+    "Energy (kcal)":1377,
+    "Protein (g)":21.55,
+    "Total Dietary Fibre (g)":15.15,
+    "Carbohydrate (g)":46.72,
+    "Total Fat (g)":5.31
+  },
+  {
+    "Food code":"B002",
+    "Food name":"Bengal gram, whole",
+    "Energy (kcal)":1201,
+    "Protein (g)":18.77,
+    "Total Dietary Fibre (g)":25.22,
+    "Carbohydrate (g)":39.56,
+    "Total Fat (g)":5.11
+  },
+  {
+    "Food code":"B003",
+    "Food name":"Black gram, dal",
+    "Energy (kcal)":1356,
+    "Protein (g)":23.06,
+    "Total Dietary Fibre (g)":11.93,
+    "Carbohydrate (g)":51.0,
+    "Total Fat (g)":1.69
+  },
+  {
+    "Food code":"B004",
+    "Food name":"Black gram, whole",
+    "Energy (kcal)":1219,
+    "Protein (g)":21.97,
+    "Total Dietary Fibre (g)":20.41,
+    "Carbohydrate (g)":43.99,
+    "Total Fat (g)":1.58
+  },
+  {
+    "Food code":"B005",
+    "Food name":"Cowpea, brown",
+    "Energy (kcal)":1340,
+    "Protein (g)":20.36,
+    "Total Dietary Fibre (g)":11.54,
+    "Carbohydrate (g)":54.62,
+    "Total Fat (g)":1.15
+  },
+  {
+    "Food code":"B006",
+    "Food name":"Cowpea, white",
+    "Energy (kcal)":1340,
+    "Protein (g)":21.25,
+    "Total Dietary Fibre (g)":11.7,
+    "Carbohydrate (g)":53.77,
+    "Total Fat (g)":1.14
+  },
+  {
+    "Food code":"B007",
+    "Food name":"Field bean, black",
+    "Energy (kcal)":1155,
+    "Protein (g)":19.93,
+    "Total Dietary Fibre (g)":23.4,
+    "Carbohydrate (g)":43.46,
+    "Total Fat (g)":0.92
+  },
+  {
+    "Food code":"B008",
+    "Food name":"Field bean, brown",
+    "Energy (kcal)":1184,
+    "Protein (g)":19.9,
+    "Total Dietary Fibre (g)":22.4,
+    "Carbohydrate (g)":45.24,
+    "Total Fat (g)":0.98
+  },
+  {
+    "Food code":"B009",
+    "Food name":"Field bean, white",
+    "Energy (kcal)":1173,
+    "Protein (g)":19.84,
+    "Total Dietary Fibre (g)":22.99,
+    "Carbohydrate (g)":44.53,
+    "Total Fat (g)":0.94
+  },
+  {
+    "Food code":"B010",
+    "Food name":"Green gram, dal",
+    "Energy (kcal)":1363,
+    "Protein (g)":23.88,
+    "Total Dietary Fibre (g)":9.37,
+    "Carbohydrate (g)":52.59,
+    "Total Fat (g)":1.35
+  },
+  {
+    "Food code":"B011",
+    "Food name":"Green gram, whole",
+    "Energy (kcal)":1229,
+    "Protein (g)":22.53,
+    "Total Dietary Fibre (g)":17.04,
+    "Carbohydrate (g)":46.13,
+    "Total Fat (g)":1.14
+  },
+  {
+    "Food code":"B012",
+    "Food name":"Horse gram, whole",
+    "Energy (kcal)":1379,
+    "Protein (g)":21.73,
+    "Total Dietary Fibre (g)":7.88,
+    "Carbohydrate (g)":57.24,
+    "Total Fat (g)":0.62
+  },
+  {
+    "Food code":"B013",
+    "Food name":"Lentil dal",
+    "Energy (kcal)":1349,
+    "Protein (g)":24.35,
+    "Total Dietary Fibre (g)":10.43,
+    "Carbohydrate (g)":52.53,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"B014",
+    "Food name":"Lentil whole, brown",
+    "Energy (kcal)":1251,
+    "Protein (g)":22.49,
+    "Total Dietary Fibre (g)":16.82,
+    "Carbohydrate (g)":48.47,
+    "Total Fat (g)":0.64
+  },
+  {
+    "Food code":"B015",
+    "Food name":"Lentil whole, yellowish",
+    "Energy (kcal)":1246,
+    "Protein (g)":22.87,
+    "Total Dietary Fibre (g)":16.66,
+    "Carbohydrate (g)":47.91,
+    "Total Fat (g)":0.61
+  },
+  {
+    "Food code":"B016",
+    "Food name":"Moth bean",
+    "Energy (kcal)":1291,
+    "Protein (g)":19.75,
+    "Total Dietary Fibre (g)":15.12,
+    "Carbohydrate (g)":52.09,
+    "Total Fat (g)":1.76
+  },
+  {
+    "Food code":"B017",
+    "Food name":"Peas, dry",
+    "Energy (kcal)":1269,
+    "Protein (g)":20.43,
+    "Total Dietary Fibre (g)":17.01,
+    "Carbohydrate (g)":48.93,
+    "Total Fat (g)":1.89
+  },
+  {
+    "Food code":"B018",
+    "Food name":"Rajmah, black",
+    "Energy (kcal)":1247,
+    "Protein (g)":19.01,
+    "Total Dietary Fibre (g)":17.74,
+    "Carbohydrate (g)":49.59,
+    "Total Fat (g)":1.62
+  },
+  {
+    "Food code":"B019",
+    "Food name":"Rajmah, brown",
+    "Energy (kcal)":1245,
+    "Protein (g)":19.5,
+    "Total Dietary Fibre (g)":16.95,
+    "Carbohydrate (g)":48.83,
+    "Total Fat (g)":1.68
+  },
+  {
+    "Food code":"B020",
+    "Food name":"Rajmah, red",
+    "Energy (kcal)":1252,
+    "Protein (g)":19.91,
+    "Total Dietary Fibre (g)":16.57,
+    "Carbohydrate (g)":48.61,
+    "Total Fat (g)":1.77
+  },
+  {
+    "Food code":"B021",
+    "Food name":"Red gram, dal",
+    "Energy (kcal)":1384,
+    "Protein (g)":21.7,
+    "Total Dietary Fibre (g)":9.06,
+    "Carbohydrate (g)":55.23,
+    "Total Fat (g)":1.56
+  },
+  {
+    "Food code":"B022",
+    "Food name":"Red gram, whole",
+    "Energy (kcal)":1146,
+    "Protein (g)":20.47,
+    "Total Dietary Fibre (g)":22.84,
+    "Carbohydrate (g)":42.48,
+    "Total Fat (g)":1.38
+  },
+  {
+    "Food code":"B023",
+    "Food name":"Ricebean",
+    "Energy (kcal)":1265,
+    "Protein (g)":19.97,
+    "Total Dietary Fibre (g)":13.37,
+    "Carbohydrate (g)":51.26,
+    "Total Fat (g)":0.74
+  },
+  {
+    "Food code":"B024",
+    "Food name":"Soya bean, brown",
+    "Energy (kcal)":1596,
+    "Protein (g)":35.58,
+    "Total Dietary Fibre (g)":21.55,
+    "Carbohydrate (g)":12.79,
+    "Total Fat (g)":19.82
+  },
+  {
+    "Food code":"B025",
+    "Food name":"Soya bean, white",
+    "Energy (kcal)":1579,
+    "Protein (g)":37.8,
+    "Total Dietary Fibre (g)":22.63,
+    "Carbohydrate (g)":10.16,
+    "Total Fat (g)":19.42
+  },
+  {
+    "Food code":"C001",
+    "Food name":"Agathi leaves",
+    "Energy (kcal)":295,
+    "Protein (g)":8.01,
+    "Total Dietary Fibre (g)":8.6,
+    "Carbohydrate (g)":5.21,
+    "Total Fat (g)":1.35
+  },
+  {
+    "Food code":"C002",
+    "Food name":"Amaranth leaves, green",
+    "Energy (kcal)":128,
+    "Protein (g)":3.29,
+    "Total Dietary Fibre (g)":4.41,
+    "Carbohydrate (g)":2.28,
+    "Total Fat (g)":0.65
+  },
+  {
+    "Food code":"C003",
+    "Food name":"Amaranth leaves, red mix",
+    "Energy (kcal)":140,
+    "Protein (g)":3.93,
+    "Total Dietary Fibre (g)":4.91,
+    "Carbohydrate (g)":2.37,
+    "Total Fat (g)":0.63
+  },
+  {
+    "Food code":"C004",
+    "Food name":"Amaranth leaves, red and green mix",
+    "Energy (kcal)":132,
+    "Protein (g)":3.09,
+    "Total Dietary Fibre (g)":4.6,
+    "Carbohydrate (g)":2.87,
+    "Total Fat (g)":0.53
+  },
+  {
+    "Food code":"C005",
+    "Food name":"Amaranth spinosus, leaves, green mix",
+    "Energy (kcal)":110,
+    "Protein (g)":3.54,
+    "Total Dietary Fibre (g)":5.1,
+    "Carbohydrate (g)":1.61,
+    "Total Fat (g)":0.36
+  },
+  {
+    "Food code":"C006",
+    "Food name":"Amaranth spinosus, leaves, red and green mix",
+    "Energy (kcal)":99,
+    "Protein (g)":2.8,
+    "Total Dietary Fibre (g)":5.57,
+    "Carbohydrate (g)":1.45,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"C007",
+    "Food name":"Basella leaves",
+    "Energy (kcal)":82,
+    "Protein (g)":1.57,
+    "Total Dietary Fibre (g)":2.21,
+    "Carbohydrate (g)":2.01,
+    "Total Fat (g)":0.45
+  },
+  {
+    "Food code":"C008",
+    "Food name":"Bathua leaves",
+    "Energy (kcal)":116,
+    "Protein (g)":2.5,
+    "Total Dietary Fibre (g)":4.01,
+    "Carbohydrate (g)":2.56,
+    "Total Fat (g)":0.44
+  },
+  {
+    "Food code":"C009",
+    "Food name":"Beet greens",
+    "Energy (kcal)":145,
+    "Protein (g)":2.38,
+    "Total Dietary Fibre (g)":3.64,
+    "Carbohydrate (g)":3.86,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"C010",
+    "Food name":"Betel leaves, big (kolkata)",
+    "Energy (kcal)":202,
+    "Protein (g)":2.51,
+    "Total Dietary Fibre (g)":2.12,
+    "Carbohydrate (g)":7.37,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"C011",
+    "Food name":"Betel leaves, small",
+    "Energy (kcal)":183,
+    "Protein (g)":2.62,
+    "Total Dietary Fibre (g)":1.97,
+    "Carbohydrate (g)":6.16,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"C012",
+    "Food name":"Brussels sprouts",
+    "Energy (kcal)":185,
+    "Protein (g)":4.26,
+    "Total Dietary Fibre (g)":4.29,
+    "Carbohydrate (g)":5.09,
+    "Total Fat (g)":0.5
+  },
+  {
+    "Food code":"C013",
+    "Food name":"Cabbage, Chinese",
+    "Energy (kcal)":75,
+    "Protein (g)":1.58,
+    "Total Dietary Fibre (g)":2.01,
+    "Carbohydrate (g)":2.36,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"C014",
+    "Food name":"Cabbage, collard greens",
+    "Energy (kcal)":126,
+    "Protein (g)":3.63,
+    "Total Dietary Fibre (g)":2.98,
+    "Carbohydrate (g)":2.79,
+    "Total Fat (g)":0.27
+  },
+  {
+    "Food code":"C015",
+    "Food name":"Cabbage, green",
+    "Energy (kcal)":90,
+    "Protein (g)":1.36,
+    "Total Dietary Fibre (g)":2.76,
+    "Carbohydrate (g)":3.25,
+    "Total Fat (g)":0.12
+  },
+  {
+    "Food code":"C016",
+    "Food name":"Cabbage, violet",
+    "Energy (kcal)":97,
+    "Protein (g)":1.39,
+    "Total Dietary Fibre (g)":2.21,
+    "Carbohydrate (g)":3.54,
+    "Total Fat (g)":0.21
+  },
+  {
+    "Food code":"C017",
+    "Food name":"Cauliflower leaves",
+    "Energy (kcal)":148,
+    "Protein (g)":3.9,
+    "Total Dietary Fibre (g)":3.43,
+    "Carbohydrate (g)":3.39,
+    "Total Fat (g)":0.42
+  },
+  {
+    "Food code":"C018",
+    "Food name":"Colocasia leaves, green",
+    "Energy (kcal)":182,
+    "Protein (g)":3.42,
+    "Total Dietary Fibre (g)":5.6,
+    "Carbohydrate (g)":3.69,
+    "Total Fat (g)":1.38
+  },
+  {
+    "Food code":"C019",
+    "Food name":"Drumstick leaves",
+    "Energy (kcal)":282,
+    "Protein (g)":6.41,
+    "Total Dietary Fibre (g)":8.21,
+    "Carbohydrate (g)":5.62,
+    "Total Fat (g)":1.64
+  },
+  {
+    "Food code":"C020",
+    "Food name":"Fenugreek leaves",
+    "Energy (kcal)":144,
+    "Protein (g)":3.68,
+    "Total Dietary Fibre (g)":4.9,
+    "Carbohydrate (g)":2.17,
+    "Total Fat (g)":0.83
+  },
+  {
+    "Food code":"C021",
+    "Food name":"Garden cress",
+    "Energy (kcal)":208,
+    "Protein (g)":5.62,
+    "Total Dietary Fibre (g)":2.6,
+    "Carbohydrate (g)":4.48,
+    "Total Fat (g)":0.8
+  },
+  {
+    "Food code":"C022",
+    "Food name":"Gogu leaves, green",
+    "Energy (kcal)":152,
+    "Protein (g)":1.86,
+    "Total Dietary Fibre (g)":4.59,
+    "Carbohydrate (g)":4.06,
+    "Total Fat (g)":1.09
+  },
+  {
+    "Food code":"C023",
+    "Food name":"Gogu leaves, red",
+    "Energy (kcal)":153,
+    "Protein (g)":1.85,
+    "Total Dietary Fibre (g)":3.89,
+    "Carbohydrate (g)":4.24,
+    "Total Fat (g)":1.07
+  },
+  {
+    "Food code":"C024",
+    "Food name":"Knol-Khol, leaves",
+    "Energy (kcal)":178,
+    "Protein (g)":3.12,
+    "Total Dietary Fibre (g)":2.76,
+    "Carbohydrate (g)":6.16,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"C025",
+    "Food name":"Lettuce",
+    "Energy (kcal)":91,
+    "Protein (g)":1.54,
+    "Total Dietary Fibre (g)":1.79,
+    "Carbohydrate (g)":3.01,
+    "Total Fat (g)":0.27
+  },
+  {
+    "Food code":"C026",
+    "Food name":"Mustard leaves",
+    "Energy (kcal)":127,
+    "Protein (g)":3.52,
+    "Total Dietary Fibre (g)":3.92,
+    "Carbohydrate (g)":2.41,
+    "Total Fat (g)":0.51
+  },
+  {
+    "Food code":"C027",
+    "Food name":"Pak Choi leaves",
+    "Energy (kcal)":67,
+    "Protein (g)":1.41,
+    "Total Dietary Fibre (g)":1.91,
+    "Carbohydrate (g)":1.78,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"C028",
+    "Food name":"Parsley",
+    "Energy (kcal)":305,
+    "Protein (g)":5.55,
+    "Total Dietary Fibre (g)":3.87,
+    "Carbohydrate (g)":9.43,
+    "Total Fat (g)":1.14
+  },
+  {
+    "Food code":"C029",
+    "Food name":"Ponnaganni",
+    "Energy (kcal)":213,
+    "Protein (g)":5.29,
+    "Total Dietary Fibre (g)":6.74,
+    "Carbohydrate (g)":5.17,
+    "Total Fat (g)":0.71
+  },
+  {
+    "Food code":"C030",
+    "Food name":"Pumpkin leaves, tender",
+    "Energy (kcal)":185,
+    "Protein (g)":4.21,
+    "Total Dietary Fibre (g)":2.25,
+    "Carbohydrate (g)":4.75,
+    "Total Fat (g)":0.74
+  },
+  {
+    "Food code":"C031",
+    "Food name":"Radish leaves",
+    "Energy (kcal)":109,
+    "Protein (g)":2.22,
+    "Total Dietary Fibre (g)":1.82,
+    "Carbohydrate (g)":2.77,
+    "Total Fat (g)":0.51
+  },
+  {
+    "Food code":"C032",
+    "Food name":"Rumex leaves",
+    "Energy (kcal)":82,
+    "Protein (g)":1.62,
+    "Total Dietary Fibre (g)":1.27,
+    "Carbohydrate (g)":2.33,
+    "Total Fat (g)":0.33
+  },
+  {
+    "Food code":"C033",
+    "Food name":"Spinach",
+    "Energy (kcal)":102,
+    "Protein (g)":2.14,
+    "Total Dietary Fibre (g)":2.38,
+    "Carbohydrate (g)":2.05,
+    "Total Fat (g)":0.64
+  },
+  {
+    "Food code":"C034",
+    "Food name":"Tamarind leaves, tender",
+    "Energy (kcal)":299,
+    "Protein (g)":5.84,
+    "Total Dietary Fibre (g)":10.7,
+    "Carbohydrate (g)":10.04,
+    "Total Fat (g)":0.49
+  },
+  {
+    "Food code":"D001",
+    "Food name":"Ash gourd",
+    "Energy (kcal)":73,
+    "Protein (g)":0.79,
+    "Total Dietary Fibre (g)":3.37,
+    "Carbohydrate (g)":2.84,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"D002",
+    "Food name":"Bamboo shoot, tender",
+    "Energy (kcal)":68,
+    "Protein (g)":1.33,
+    "Total Dietary Fibre (g)":1.55,
+    "Carbohydrate (g)":1.67,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"D003",
+    "Food name":"Bean scarlet, tender",
+    "Energy (kcal)":179,
+    "Protein (g)":2.86,
+    "Total Dietary Fibre (g)":4.5,
+    "Carbohydrate (g)":5.16,
+    "Total Fat (g)":0.99
+  },
+  {
+    "Food code":"D004",
+    "Food name":"Bitter gourd, jagged, teeth ridges, elongate",
+    "Energy (kcal)":87,
+    "Protein (g)":1.44,
+    "Total Dietary Fibre (g)":3.78,
+    "Carbohydrate (g)":2.82,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"D005",
+    "Food name":"Bitter gourd, jagged, teeth ridges, short",
+    "Energy (kcal)":79,
+    "Protein (g)":1.34,
+    "Total Dietary Fibre (g)":3.49,
+    "Carbohydrate (g)":2.53,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"D006",
+    "Food name":"Bitter gourd, jagged, smooth ridges, elongate",
+    "Energy (kcal)":81,
+    "Protein (g)":1.61,
+    "Total Dietary Fibre (g)":3.72,
+    "Carbohydrate (g)":2.29,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"D007",
+    "Food name":"Bottle gourd, elongate, pale green",
+    "Energy (kcal)":46,
+    "Protein (g)":0.53,
+    "Total Dietary Fibre (g)":2.12,
+    "Carbohydrate (g)":1.68,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"D008",
+    "Food name":"Bottle gourd, round, pale green",
+    "Energy (kcal)":57,
+    "Protein (g)":0.42,
+    "Total Dietary Fibre (g)":2.1,
+    "Carbohydrate (g)":2.53,
+    "Total Fat (g)":0.12
+  },
+  {
+    "Food code":"D009",
+    "Food name":"Bottle gourd, elongate, dark green",
+    "Energy (kcal)":54,
+    "Protein (g)":0.49,
+    "Total Dietary Fibre (g)":2.11,
+    "Carbohydrate (g)":2.25,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"D010",
+    "Food name":"Brinjal-1",
+    "Energy (kcal)":114,
+    "Protein (g)":1.77,
+    "Total Dietary Fibre (g)":3.57,
+    "Carbohydrate (g)":3.49,
+    "Total Fat (g)":0.39
+  },
+  {
+    "Food code":"D011",
+    "Food name":"Brinjal-2",
+    "Energy (kcal)":99,
+    "Protein (g)":1.82,
+    "Total Dietary Fibre (g)":4.01,
+    "Carbohydrate (g)":2.71,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"D012",
+    "Food name":"Brinjal-3",
+    "Energy (kcal)":102,
+    "Protein (g)":1.36,
+    "Total Dietary Fibre (g)":4.26,
+    "Carbohydrate (g)":3.38,
+    "Total Fat (g)":0.33
+  },
+  {
+    "Food code":"D013",
+    "Food name":"Brinjal-4",
+    "Energy (kcal)":100,
+    "Protein (g)":1.51,
+    "Total Dietary Fibre (g)":4.04,
+    "Carbohydrate (g)":3.19,
+    "Total Fat (g)":0.31
+  },
+  {
+    "Food code":"D014",
+    "Food name":"Brinjal-5",
+    "Energy (kcal)":111,
+    "Protein (g)":1.38,
+    "Total Dietary Fibre (g)":4.13,
+    "Carbohydrate (g)":4.02,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"D015",
+    "Food name":"Brinjal-6",
+    "Energy (kcal)":97,
+    "Protein (g)":1.46,
+    "Total Dietary Fibre (g)":3.68,
+    "Carbohydrate (g)":3.29,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"D016",
+    "Food name":"Brinjal-7",
+    "Energy (kcal)":98,
+    "Protein (g)":1.4,
+    "Total Dietary Fibre (g)":3.32,
+    "Carbohydrate (g)":3.1,
+    "Total Fat (g)":0.37
+  },
+  {
+    "Food code":"D017",
+    "Food name":"Brinjal-8",
+    "Energy (kcal)":117,
+    "Protein (g)":1.82,
+    "Total Dietary Fibre (g)":4.01,
+    "Carbohydrate (g)":3.75,
+    "Total Fat (g)":0.33
+  },
+  {
+    "Food code":"D018",
+    "Food name":"Brinjal-9",
+    "Energy (kcal)":106,
+    "Protein (g)":1.47,
+    "Total Dietary Fibre (g)":4.0,
+    "Carbohydrate (g)":3.52,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"D019",
+    "Food name":"Brinjal-10",
+    "Energy (kcal)":116,
+    "Protein (g)":1.68,
+    "Total Dietary Fibre (g)":3.9,
+    "Carbohydrate (g)":4.08,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"D020",
+    "Food name":"Brinjal-11",
+    "Energy (kcal)":105,
+    "Protein (g)":1.43,
+    "Total Dietary Fibre (g)":4.12,
+    "Carbohydrate (g)":3.53,
+    "Total Fat (g)":0.31
+  },
+  {
+    "Food code":"D021",
+    "Food name":"Brinjal-12",
+    "Energy (kcal)":93,
+    "Protein (g)":1.6,
+    "Total Dietary Fibre (g)":3.89,
+    "Carbohydrate (g)":2.73,
+    "Total Fat (g)":0.27
+  },
+  {
+    "Food code":"D022",
+    "Food name":"Brinjal-13",
+    "Energy (kcal)":124,
+    "Protein (g)":1.49,
+    "Total Dietary Fibre (g)":3.92,
+    "Carbohydrate (g)":4.51,
+    "Total Fat (g)":0.31
+  },
+  {
+    "Food code":"D023",
+    "Food name":"Brinjal-14",
+    "Energy (kcal)":106,
+    "Protein (g)":1.56,
+    "Total Dietary Fibre (g)":3.87,
+    "Carbohydrate (g)":3.27,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"D024",
+    "Food name":"Brinjal-15",
+    "Energy (kcal)":114,
+    "Protein (g)":1.58,
+    "Total Dietary Fibre (g)":3.99,
+    "Carbohydrate (g)":3.96,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"D025",
+    "Food name":"Brinjal-16",
+    "Energy (kcal)":103,
+    "Protein (g)":1.26,
+    "Total Dietary Fibre (g)":3.74,
+    "Carbohydrate (g)":3.46,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"D026",
+    "Food name":"Brinjal-17",
+    "Energy (kcal)":91,
+    "Protein (g)":1.18,
+    "Total Dietary Fibre (g)":3.94,
+    "Carbohydrate (g)":2.89,
+    "Total Fat (g)":0.36
+  },
+  {
+    "Food code":"D027",
+    "Food name":"Brinjal-18",
+    "Energy (kcal)":116,
+    "Protein (g)":1.47,
+    "Total Dietary Fibre (g)":4.38,
+    "Carbohydrate (g)":4.1,
+    "Total Fat (g)":0.33
+  },
+  {
+    "Food code":"D028",
+    "Food name":"Brinjal-19",
+    "Energy (kcal)":100,
+    "Protein (g)":1.26,
+    "Total Dietary Fibre (g)":3.97,
+    "Carbohydrate (g)":3.39,
+    "Total Fat (g)":0.31
+  },
+  {
+    "Food code":"D029",
+    "Food name":"Brinjal-20",
+    "Energy (kcal)":99,
+    "Protein (g)":1.44,
+    "Total Dietary Fibre (g)":3.73,
+    "Carbohydrate (g)":3.15,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"D030",
+    "Food name":"Brinjal-21",
+    "Energy (kcal)":113,
+    "Protein (g)":1.36,
+    "Total Dietary Fibre (g)":3.85,
+    "Carbohydrate (g)":3.93,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"D031",
+    "Food name":"Brinjal - all varieties",
+    "Energy (kcal)":106,
+    "Protein (g)":1.48,
+    "Total Dietary Fibre (g)":3.98,
+    "Carbohydrate (g)":3.52,
+    "Total Fat (g)":0.32
+  },
+  {
+    "Food code":"D032",
+    "Food name":"Broad beans",
+    "Energy (kcal)":123,
+    "Protein (g)":3.85,
+    "Total Dietary Fibre (g)":8.63,
+    "Carbohydrate (g)":2.11,
+    "Total Fat (g)":0.15
+  },
+  {
+    "Food code":"D033",
+    "Food name":"Capsicum, green",
+    "Energy (kcal)":68,
+    "Protein (g)":1.11,
+    "Total Dietary Fibre (g)":2.06,
+    "Carbohydrate (g)":1.84,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"D034",
+    "Food name":"Capsicum, red",
+    "Energy (kcal)":83,
+    "Protein (g)":1.47,
+    "Total Dietary Fibre (g)":2.19,
+    "Carbohydrate (g)":2.14,
+    "Total Fat (g)":0.47
+  },
+  {
+    "Food code":"D035",
+    "Food name":"Capsicum, yellow",
+    "Energy (kcal)":78,
+    "Protein (g)":1.35,
+    "Total Dietary Fibre (g)":2.19,
+    "Carbohydrate (g)":1.95,
+    "Total Fat (g)":0.41
+  },
+  {
+    "Food code":"D036",
+    "Food name":"Cauliflower",
+    "Energy (kcal)":96,
+    "Protein (g)":2.15,
+    "Total Dietary Fibre (g)":3.71,
+    "Carbohydrate (g)":2.03,
+    "Total Fat (g)":0.44
+  },
+  {
+    "Food code":"D037",
+    "Food name":"Celery stalk",
+    "Energy (kcal)":69,
+    "Protein (g)":0.98,
+    "Total Dietary Fibre (g)":2.09,
+    "Carbohydrate (g)":2.33,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"D038",
+    "Food name":"Cho-cho-marrow",
+    "Energy (kcal)":79,
+    "Protein (g)":0.66,
+    "Total Dietary Fibre (g)":1.55,
+    "Carbohydrate (g)":3.47,
+    "Total Fat (g)":0.15
+  },
+  {
+    "Food code":"D039",
+    "Food name":"Cluster beans",
+    "Energy (kcal)":168,
+    "Protein (g)":3.55,
+    "Total Dietary Fibre (g)":4.83,
+    "Carbohydrate (g)":4.91,
+    "Total Fat (g)":0.37
+  },
+  {
+    "Food code":"D040",
+    "Food name":"Colocasia, stem, black",
+    "Energy (kcal)":100,
+    "Protein (g)":0.76,
+    "Total Dietary Fibre (g)":3.01,
+    "Carbohydrate (g)":3.83,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"D041",
+    "Food name":"Colocasia, stem, green",
+    "Energy (kcal)":81,
+    "Protein (g)":0.91,
+    "Total Dietary Fibre (g)":2.33,
+    "Carbohydrate (g)":2.86,
+    "Total Fat (g)":0.22
+  },
+  {
+    "Food code":"D042",
+    "Food name":"Corn, Baby",
+    "Energy (kcal)":306,
+    "Protein (g)":2.69,
+    "Total Dietary Fibre (g)":6.09,
+    "Carbohydrate (g)":11.66,
+    "Total Fat (g)":1.33
+  },
+  {
+    "Food code":"D043",
+    "Food name":"Cucumber, green, elongate",
+    "Energy (kcal)":82,
+    "Protein (g)":0.71,
+    "Total Dietary Fibre (g)":2.14,
+    "Carbohydrate (g)":3.48,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"D044",
+    "Food name":"Cucumber, green, short",
+    "Energy (kcal)":73,
+    "Protein (g)":0.83,
+    "Total Dietary Fibre (g)":2.13,
+    "Carbohydrate (g)":2.82,
+    "Total Fat (g)":0.18
+  },
+  {
+    "Food code":"D045",
+    "Food name":"Cucumber, orange, round",
+    "Energy (kcal)":82,
+    "Protein (g)":0.98,
+    "Total Dietary Fibre (g)":2.46,
+    "Carbohydrate (g)":3.01,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"D046",
+    "Food name":"Drumstick",
+    "Energy (kcal)":123,
+    "Protein (g)":2.62,
+    "Total Dietary Fibre (g)":6.83,
+    "Carbohydrate (g)":3.76,
+    "Total Fat (g)":0.12
+  },
+  {
+    "Food code":"D047",
+    "Food name":"Field beans, tender, broad",
+    "Energy (kcal)":129,
+    "Protein (g)":3.06,
+    "Total Dietary Fibre (g)":5.64,
+    "Carbohydrate (g)":2.75,
+    "Total Fat (g)":0.64
+  },
+  {
+    "Food code":"D048",
+    "Food name":"Field beans, tender, lean",
+    "Energy (kcal)":140,
+    "Protein (g)":3.71,
+    "Total Dietary Fibre (g)":6.19,
+    "Carbohydrate (g)":2.85,
+    "Total Fat (g)":0.6
+  },
+  {
+    "Food code":"D049",
+    "Food name":"French beans, country",
+    "Energy (kcal)":102,
+    "Protein (g)":2.49,
+    "Total Dietary Fibre (g)":4.38,
+    "Carbohydrate (g)":2.68,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"D050",
+    "Food name":"French beans, hybrid",
+    "Energy (kcal)":93,
+    "Protein (g)":2.12,
+    "Total Dietary Fibre (g)":4.18,
+    "Carbohydrate (g)":2.63,
+    "Total Fat (g)":0.19
+  },
+  {
+    "Food code":"D051",
+    "Food name":"Jack fruit, raw",
+    "Energy (kcal)":110,
+    "Protein (g)":1.98,
+    "Total Dietary Fibre (g)":7.69,
+    "Carbohydrate (g)":3.48,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"D052",
+    "Food name":"Jack fruit, seed, mature",
+    "Energy (kcal)":322,
+    "Protein (g)":5.79,
+    "Total Dietary Fibre (g)":8.63,
+    "Carbohydrate (g)":11.81,
+    "Total Fat (g)":0.44
+  },
+  {
+    "Food code":"D053",
+    "Food name":"Knol - Khol",
+    "Energy (kcal)":67,
+    "Protein (g)":1.58,
+    "Total Dietary Fibre (g)":2.75,
+    "Carbohydrate (g)":1.39,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"D054",
+    "Food name":"Kovai, big",
+    "Energy (kcal)":73,
+    "Protein (g)":1.39,
+    "Total Dietary Fibre (g)":3.0,
+    "Carbohydrate (g)":2.01,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"D055",
+    "Food name":"Kovai, small",
+    "Energy (kcal)":80,
+    "Protein (g)":1.22,
+    "Total Dietary Fibre (g)":3.25,
+    "Carbohydrate (g)":2.41,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"D056",
+    "Food name":"Ladies finger",
+    "Energy (kcal)":115,
+    "Protein (g)":2.08,
+    "Total Dietary Fibre (g)":4.08,
+    "Carbohydrate (g)":3.62,
+    "Total Fat (g)":0.22
+  },
+  {
+    "Food code":"D057",
+    "Food name":"Mango, green, raw",
+    "Energy (kcal)":205,
+    "Protein (g)":0.69,
+    "Total Dietary Fibre (g)":3.01,
+    "Carbohydrate (g)":10.59,
+    "Total Fat (g)":0.08
+  },
+  {
+    "Food code":"D058",
+    "Food name":"Onion, stalk",
+    "Energy (kcal)":107,
+    "Protein (g)":2.07,
+    "Total Dietary Fibre (g)":5.21,
+    "Carbohydrate (g)":2.99,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"D059",
+    "Food name":"Papaya, raw",
+    "Energy (kcal)":100,
+    "Protein (g)":0.5,
+    "Total Dietary Fibre (g)":2.28,
+    "Carbohydrate (g)":4.4,
+    "Total Fat (g)":0.23
+  },
+  {
+    "Food code":"D060",
+    "Food name":"Parwar",
+    "Energy (kcal)":101,
+    "Protein (g)":1.4,
+    "Total Dietary Fibre (g)":2.61,
+    "Carbohydrate (g)":3.54,
+    "Total Fat (g)":0.3
+  },
+  {
+    "Food code":"D061",
+    "Food name":"Peas, fresh",
+    "Energy (kcal)":340,
+    "Protein (g)":7.25,
+    "Total Dietary Fibre (g)":6.32,
+    "Carbohydrate (g)":11.88,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"D062",
+    "Food name":"Plantain, flower",
+    "Energy (kcal)":89,
+    "Protein (g)":1.47,
+    "Total Dietary Fibre (g)":5.25,
+    "Carbohydrate (g)":2.15,
+    "Total Fat (g)":0.63
+  },
+  {
+    "Food code":"D063",
+    "Food name":"Plantain, green",
+    "Energy (kcal)":334,
+    "Protein (g)":1.18,
+    "Total Dietary Fibre (g)":3.6,
+    "Carbohydrate (g)":17.58,
+    "Total Fat (g)":0.23
+  },
+  {
+    "Food code":"D064",
+    "Food name":"Plantain, stem",
+    "Energy (kcal)":165,
+    "Protein (g)":0.35,
+    "Total Dietary Fibre (g)":2.12,
+    "Carbohydrate (g)":8.64,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"D065",
+    "Food name":"Pumpkin, green, cylindrical",
+    "Energy (kcal)":103,
+    "Protein (g)":0.87,
+    "Total Dietary Fibre (g)":2.53,
+    "Carbohydrate (g)":4.22,
+    "Total Fat (g)":0.18
+  },
+  {
+    "Food code":"D066",
+    "Food name":"Pumpkin, orange, round",
+    "Energy (kcal)":97,
+    "Protein (g)":0.84,
+    "Total Dietary Fibre (g)":2.56,
+    "Carbohydrate (g)":4.0,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"D067",
+    "Food name":"Red gram, tender, fresh",
+    "Energy (kcal)":520,
+    "Protein (g)":8.09,
+    "Total Dietary Fibre (g)":5.9,
+    "Carbohydrate (g)":19.46,
+    "Total Fat (g)":0.92
+  },
+  {
+    "Food code":"D068",
+    "Food name":"Ridge gourd",
+    "Energy (kcal)":55,
+    "Protein (g)":0.91,
+    "Total Dietary Fibre (g)":1.81,
+    "Carbohydrate (g)":1.72,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"D069",
+    "Food name":"Ridge gourd, smooth skin",
+    "Energy (kcal)":64,
+    "Protein (g)":0.98,
+    "Total Dietary Fibre (g)":1.85,
+    "Carbohydrate (g)":2.24,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"D070",
+    "Food name":"Snake gourd, long, pale green",
+    "Energy (kcal)":52,
+    "Protein (g)":0.98,
+    "Total Dietary Fibre (g)":2.27,
+    "Carbohydrate (g)":1.27,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"D071",
+    "Food name":"Snake gourd, long, dark green",
+    "Energy (kcal)":50,
+    "Protein (g)":0.89,
+    "Total Dietary Fibre (g)":2.27,
+    "Carbohydrate (g)":1.23,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"D072",
+    "Food name":"Snake gourd, short",
+    "Energy (kcal)":61,
+    "Protein (g)":0.54,
+    "Total Dietary Fibre (g)":2.29,
+    "Carbohydrate (g)":2.15,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"D073",
+    "Food name":"Tinda, tender",
+    "Energy (kcal)":58,
+    "Protein (g)":1.02,
+    "Total Dietary Fibre (g)":2.0,
+    "Carbohydrate (g)":1.9,
+    "Total Fat (g)":0.17
+  },
+  {
+    "Food code":"D074",
+    "Food name":"Tomato, green",
+    "Energy (kcal)":87,
+    "Protein (g)":1.12,
+    "Total Dietary Fibre (g)":1.62,
+    "Carbohydrate (g)":3.18,
+    "Total Fat (g)":0.27
+  },
+  {
+    "Food code":"D075",
+    "Food name":"Tomato, ripe, hybrid",
+    "Energy (kcal)":79,
+    "Protein (g)":0.76,
+    "Total Dietary Fibre (g)":1.58,
+    "Carbohydrate (g)":3.2,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"D076",
+    "Food name":"Tomato, ripe, local",
+    "Energy (kcal)":82,
+    "Protein (g)":0.9,
+    "Total Dietary Fibre (g)":1.77,
+    "Carbohydrate (g)":2.71,
+    "Total Fat (g)":0.47
+  },
+  {
+    "Food code":"D077",
+    "Food name":"Zucchini, green",
+    "Energy (kcal)":84,
+    "Protein (g)":1.1,
+    "Total Dietary Fibre (g)":2.3,
+    "Carbohydrate (g)":2.33,
+    "Total Fat (g)":0.51
+  },
+  {
+    "Food code":"D078",
+    "Food name":"Zucchini, yellow",
+    "Energy (kcal)":79,
+    "Protein (g)":1.31,
+    "Total Dietary Fibre (g)":1.84,
+    "Carbohydrate (g)":2.2,
+    "Total Fat (g)":0.44
+  },
+  {
+    "Food code":"E001",
+    "Food name":"Apple, big",
+    "Energy (kcal)":261,
+    "Protein (g)":0.29,
+    "Total Dietary Fibre (g)":2.59,
+    "Carbohydrate (g)":13.11,
+    "Total Fat (g)":0.64
+  },
+  {
+    "Food code":"E002",
+    "Food name":"Apple, green",
+    "Energy (kcal)":214,
+    "Protein (g)":0.46,
+    "Total Dietary Fibre (g)":2.54,
+    "Carbohydrate (g)":10.65,
+    "Total Fat (g)":0.5
+  },
+  {
+    "Food code":"E003",
+    "Food name":"Apple, small",
+    "Energy (kcal)":267,
+    "Protein (g)":0.31,
+    "Total Dietary Fibre (g)":2.06,
+    "Carbohydrate (g)":13.95,
+    "Total Fat (g)":0.53
+  },
+  {
+    "Food code":"E004",
+    "Food name":"Apple, small, Kashmir",
+    "Energy (kcal)":269,
+    "Protein (g)":0.27,
+    "Total Dietary Fibre (g)":2.07,
+    "Carbohydrate (g)":13.99,
+    "Total Fat (g)":0.6
+  },
+  {
+    "Food code":"E005",
+    "Food name":"Apricot, dried",
+    "Energy (kcal)":1321,
+    "Protein (g)":3.17,
+    "Total Dietary Fibre (g)":3.32,
+    "Carbohydrate (g)":72.63,
+    "Total Fat (g)":0.74
+  },
+  {
+    "Food code":"E006",
+    "Food name":"Apricot, processed",
+    "Energy (kcal)":236,
+    "Protein (g)":1.47,
+    "Total Dietary Fibre (g)":0.59,
+    "Carbohydrate (g)":10.93,
+    "Total Fat (g)":0.64
+  },
+  {
+    "Food code":"E007",
+    "Food name":"Avocado fruit",
+    "Energy (kcal)":604,
+    "Protein (g)":2.95,
+    "Total Dietary Fibre (g)":6.69,
+    "Carbohydrate (g)":1.75,
+    "Total Fat (g)":13.86
+  },
+  {
+    "Food code":"E008",
+    "Food name":"Bael fruit",
+    "Energy (kcal)":569,
+    "Protein (g)":2.63,
+    "Total Dietary Fibre (g)":6.31,
+    "Carbohydrate (g)":28.21,
+    "Total Fat (g)":0.57
+  },
+  {
+    "Food code":"E009",
+    "Food name":"Banana, ripe, montham",
+    "Energy (kcal)":463,
+    "Protein (g)":1.25,
+    "Total Dietary Fibre (g)":2.21,
+    "Carbohydrate (g)":24.95,
+    "Total Fat (g)":0.32
+  },
+  {
+    "Food code":"E010",
+    "Food name":"Banana, ripe, poovam",
+    "Energy (kcal)":445,
+    "Protein (g)":1.49,
+    "Total Dietary Fibre (g)":2.33,
+    "Carbohydrate (g)":23.41,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"E011",
+    "Food name":"Banana, ripe, red",
+    "Energy (kcal)":467,
+    "Protein (g)":1.29,
+    "Total Dietary Fibre (g)":1.98,
+    "Carbohydrate (g)":25.21,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"E012",
+    "Food name":"Banana, ripe, robusta",
+    "Energy (kcal)":440,
+    "Protein (g)":1.23,
+    "Total Dietary Fibre (g)":1.94,
+    "Carbohydrate (g)":23.63,
+    "Total Fat (g)":0.33
+  },
+  {
+    "Food code":"E013",
+    "Food name":"Black berry",
+    "Energy (kcal)":227,
+    "Protein (g)":0.92,
+    "Total Dietary Fibre (g)":4.35,
+    "Carbohydrate (g)":10.64,
+    "Total Fat (g)":0.63
+  },
+  {
+    "Food code":"E014",
+    "Food name":"Cherries, red",
+    "Energy (kcal)":250,
+    "Protein (g)":1.49,
+    "Total Dietary Fibre (g)":2.12,
+    "Carbohydrate (g)":11.87,
+    "Total Fat (g)":0.46
+  },
+  {
+    "Food code":"E015",
+    "Food name":"Currants, black",
+    "Energy (kcal)":227,
+    "Protein (g)":1.51,
+    "Total Dietary Fibre (g)":4.07,
+    "Carbohydrate (g)":9.93,
+    "Total Fat (g)":0.53
+  },
+  {
+    "Food code":"E016",
+    "Food name":"Custard apple",
+    "Energy (kcal)":414,
+    "Protein (g)":1.62,
+    "Total Dietary Fibre (g)":5.1,
+    "Carbohydrate (g)":20.38,
+    "Total Fat (g)":0.67
+  },
+  {
+    "Food code":"E017",
+    "Food name":"Dates, dry, pale brown",
+    "Energy (kcal)":1340,
+    "Protein (g)":2.45,
+    "Total Dietary Fibre (g)":8.95,
+    "Carbohydrate (g)":74.91,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"E018",
+    "Food name":"Dates, dry, dark brown",
+    "Energy (kcal)":1301,
+    "Protein (g)":2.38,
+    "Total Dietary Fibre (g)":9.1,
+    "Carbohydrate (g)":72.67,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"E019",
+    "Food name":"Dates, processed",
+    "Energy (kcal)":1197,
+    "Protein (g)":1.18,
+    "Total Dietary Fibre (g)":6.52,
+    "Carbohydrate (g)":67.95,
+    "Total Fat (g)":0.41
+  },
+  {
+    "Food code":"E020",
+    "Food name":"Fig",
+    "Energy (kcal)":341,
+    "Protein (g)":2.03,
+    "Total Dietary Fibre (g)":4.64,
+    "Carbohydrate (g)":16.28,
+    "Total Fat (g)":0.37
+  },
+  {
+    "Food code":"E021",
+    "Food name":"Goosberry",
+    "Energy (kcal)":99,
+    "Protein (g)":0.34,
+    "Total Dietary Fibre (g)":7.75,
+    "Carbohydrate (g)":4.39,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"E022",
+    "Food name":"Grapes, seeded, round, black",
+    "Energy (kcal)":254,
+    "Protein (g)":0.76,
+    "Total Dietary Fibre (g)":1.35,
+    "Carbohydrate (g)":13.23,
+    "Total Fat (g)":0.32
+  },
+  {
+    "Food code":"E023",
+    "Food name":"Grapes, seeded, round, green",
+    "Energy (kcal)":235,
+    "Protein (g)":0.77,
+    "Total Dietary Fibre (g)":1.25,
+    "Carbohydrate (g)":12.19,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"E024",
+    "Food name":"Grapes, seeded, round, red",
+    "Energy (kcal)":244,
+    "Protein (g)":0.95,
+    "Total Dietary Fibre (g)":1.28,
+    "Carbohydrate (g)":12.55,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"E025",
+    "Food name":"Grapes, seedless, oval, black",
+    "Energy (kcal)":395,
+    "Protein (g)":1.41,
+    "Total Dietary Fibre (g)":1.64,
+    "Carbohydrate (g)":20.48,
+    "Total Fat (g)":0.46
+  },
+  {
+    "Food code":"E026",
+    "Food name":"Grapes, seedless, round, green",
+    "Energy (kcal)":224,
+    "Protein (g)":0.62,
+    "Total Dietary Fibre (g)":1.28,
+    "Carbohydrate (g)":11.81,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"E027",
+    "Food name":"Grapes, seedless, round, black",
+    "Energy (kcal)":374,
+    "Protein (g)":1.24,
+    "Total Dietary Fibre (g)":1.15,
+    "Carbohydrate (g)":19.86,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"E028",
+    "Food name":"Guava, white flesh",
+    "Energy (kcal)":135,
+    "Protein (g)":1.44,
+    "Total Dietary Fibre (g)":8.59,
+    "Carbohydrate (g)":5.13,
+    "Total Fat (g)":0.32
+  },
+  {
+    "Food code":"E029",
+    "Food name":"Guava, pink flesh",
+    "Energy (kcal)":195,
+    "Protein (g)":1.19,
+    "Total Dietary Fibre (g)":7.39,
+    "Carbohydrate (g)":9.14,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"E030",
+    "Food name":"Jack fruit, ripe",
+    "Energy (kcal)":302,
+    "Protein (g)":2.74,
+    "Total Dietary Fibre (g)":3.62,
+    "Carbohydrate (g)":14.01,
+    "Total Fat (g)":0.15
+  },
+  {
+    "Food code":"E031",
+    "Food name":"Jambu fruit, ripe",
+    "Energy (kcal)":235,
+    "Protein (g)":0.82,
+    "Total Dietary Fibre (g)":3.07,
+    "Carbohydrate (g)":12.3,
+    "Total Fat (g)":0.17
+  },
+  {
+    "Food code":"E032",
+    "Food name":"Karonda fruit",
+    "Energy (kcal)":141,
+    "Protein (g)":1.15,
+    "Total Dietary Fibre (g)":7.25,
+    "Carbohydrate (g)":2.87,
+    "Total Fat (g)":1.67
+  },
+  {
+    "Food code":"E033",
+    "Food name":"Lemon, juice",
+    "Energy (kcal)":153,
+    "Protein (g)":0.41,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"E034",
+    "Food name":"Lime, sweet, pulp",
+    "Energy (kcal)":114,
+    "Protein (g)":0.76,
+    "Total Dietary Fibre (g)":2.07,
+    "Carbohydrate (g)":5.18,
+    "Total Fat (g)":0.2
+  },
+  {
+    "Food code":"E035",
+    "Food name":"Litchi",
+    "Energy (kcal)":225,
+    "Protein (g)":0.99,
+    "Total Dietary Fibre (g)":1.34,
+    "Carbohydrate (g)":11.41,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"E036",
+    "Food name":"Mango, ripe, banganapalli",
+    "Energy (kcal)":175,
+    "Protein (g)":0.54,
+    "Total Dietary Fibre (g)":1.88,
+    "Carbohydrate (g)":8.18,
+    "Total Fat (g)":0.55
+  },
+  {
+    "Food code":"E037",
+    "Food name":"Mango, ripe, gulabkhas",
+    "Energy (kcal)":209,
+    "Protein (g)":0.52,
+    "Total Dietary Fibre (g)":1.67,
+    "Carbohydrate (g)":10.32,
+    "Total Fat (g)":0.53
+  },
+  {
+    "Food code":"E038",
+    "Food name":"Mango, ripe, himsagar",
+    "Energy (kcal)":187,
+    "Protein (g)":0.46,
+    "Total Dietary Fibre (g)":1.55,
+    "Carbohydrate (g)":9.03,
+    "Total Fat (g)":0.54
+  },
+  {
+    "Food code":"E039",
+    "Food name":"Mango, ripe, kesar",
+    "Energy (kcal)":231,
+    "Protein (g)":0.54,
+    "Total Dietary Fibre (g)":2.02,
+    "Carbohydrate (g)":11.36,
+    "Total Fat (g)":0.57
+  },
+  {
+    "Food code":"E040",
+    "Food name":"Mango, ripe, neelam",
+    "Energy (kcal)":178,
+    "Protein (g)":0.68,
+    "Total Dietary Fibre (g)":1.77,
+    "Carbohydrate (g)":8.21,
+    "Total Fat (g)":0.55
+  },
+  {
+    "Food code":"E041",
+    "Food name":"Mango, ripe, paheri",
+    "Energy (kcal)":188,
+    "Protein (g)":0.68,
+    "Total Dietary Fibre (g)":1.97,
+    "Carbohydrate (g)":8.67,
+    "Total Fat (g)":0.58
+  },
+  {
+    "Food code":"E042",
+    "Food name":"Mango, ripe, totapari",
+    "Energy (kcal)":248,
+    "Protein (g)":0.41,
+    "Total Dietary Fibre (g)":1.73,
+    "Carbohydrate (g)":12.75,
+    "Total Fat (g)":0.49
+  },
+  {
+    "Food code":"E043",
+    "Food name":"Mangosteen",
+    "Energy (kcal)":219,
+    "Protein (g)":0.63,
+    "Total Dietary Fibre (g)":1.87,
+    "Carbohydrate (g)":11.41,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"E044",
+    "Food name":"Manila tamarind",
+    "Energy (kcal)":342,
+    "Protein (g)":3.56,
+    "Total Dietary Fibre (g)":4.4,
+    "Carbohydrate (g)":13.54,
+    "Total Fat (g)":1.14
+  },
+  {
+    "Food code":"E045",
+    "Food name":"Musk melon, orange flesh",
+    "Energy (kcal)":97,
+    "Protein (g)":0.42,
+    "Total Dietary Fibre (g)":1.51,
+    "Carbohydrate (g)":4.24,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"E046",
+    "Food name":"Musk melon, yellow flesh",
+    "Energy (kcal)":116,
+    "Protein (g)":0.53,
+    "Total Dietary Fibre (g)":1.49,
+    "Carbohydrate (g)":5.4,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"E047",
+    "Food name":"Orange, pulp",
+    "Energy (kcal)":156,
+    "Protein (g)":0.7,
+    "Total Dietary Fibre (g)":1.29,
+    "Carbohydrate (g)":7.92,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"E048",
+    "Food name":"Palm fruit, tender",
+    "Energy (kcal)":101,
+    "Protein (g)":0.5,
+    "Total Dietary Fibre (g)":2.4,
+    "Carbohydrate (g)":4.92,
+    "Total Fat (g)":0.12
+  },
+  {
+    "Food code":"E049",
+    "Food name":"Papaya, ripe",
+    "Energy (kcal)":100,
+    "Protein (g)":0.42,
+    "Total Dietary Fibre (g)":2.83,
+    "Carbohydrate (g)":4.61,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"E050",
+    "Food name":"Peach",
+    "Energy (kcal)":168,
+    "Protein (g)":0.86,
+    "Total Dietary Fibre (g)":2.13,
+    "Carbohydrate (g)":7.82,
+    "Total Fat (g)":0.37
+  },
+  {
+    "Food code":"E051",
+    "Food name":"Pear",
+    "Energy (kcal)":157,
+    "Protein (g)":0.36,
+    "Total Dietary Fibre (g)":4.48,
+    "Carbohydrate (g)":8.09,
+    "Total Fat (g)":0.27
+  },
+  {
+    "Food code":"E052",
+    "Food name":"Phalsa",
+    "Energy (kcal)":299,
+    "Protein (g)":1.66,
+    "Total Dietary Fibre (g)":4.54,
+    "Carbohydrate (g)":15.09,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"E053",
+    "Food name":"Pineapple",
+    "Energy (kcal)":180,
+    "Protein (g)":0.52,
+    "Total Dietary Fibre (g)":3.46,
+    "Carbohydrate (g)":9.42,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"E054",
+    "Food name":"Plum",
+    "Energy (kcal)":238,
+    "Protein (g)":0.64,
+    "Total Dietary Fibre (g)":2.07,
+    "Carbohydrate (g)":12.1,
+    "Total Fat (g)":0.4
+  },
+  {
+    "Food code":"E055",
+    "Food name":"Pomegranate, maroon seeds",
+    "Energy (kcal)":229,
+    "Protein (g)":1.33,
+    "Total Dietary Fibre (g)":2.83,
+    "Carbohydrate (g)":11.58,
+    "Total Fat (g)":0.15
+  },
+  {
+    "Food code":"E056",
+    "Food name":"Pummelo",
+    "Energy (kcal)":210,
+    "Protein (g)":0.68,
+    "Total Dietary Fibre (g)":0.8,
+    "Carbohydrate (g)":10.64,
+    "Total Fat (g)":0.42
+  },
+  {
+    "Food code":"E057",
+    "Food name":"Raisins, dried, black",
+    "Energy (kcal)":1279,
+    "Protein (g)":2.57,
+    "Total Dietary Fibre (g)":3.92,
+    "Carbohydrate (g)":71.29,
+    "Total Fat (g)":0.34
+  },
+  {
+    "Food code":"E058",
+    "Food name":"Raisins, dried, golden",
+    "Energy (kcal)":1241,
+    "Protein (g)":2.76,
+    "Total Dietary Fibre (g)":4.56,
+    "Carbohydrate (g)":68.79,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"E059",
+    "Food name":"Rambutan",
+    "Energy (kcal)":306,
+    "Protein (g)":0.68,
+    "Total Dietary Fibre (g)":1.02,
+    "Carbohydrate (g)":16.84,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"E060",
+    "Food name":"Sapota",
+    "Energy (kcal)":307,
+    "Protein (g)":0.92,
+    "Total Dietary Fibre (g)":9.6,
+    "Carbohydrate (g)":13.9,
+    "Total Fat (g)":1.26
+  },
+  {
+    "Food code":"E061",
+    "Food name":"Soursop",
+    "Energy (kcal)":260,
+    "Protein (g)":0.74,
+    "Total Dietary Fibre (g)":4.95,
+    "Carbohydrate (g)":11.94,
+    "Total Fat (g)":0.94
+  },
+  {
+    "Food code":"E062",
+    "Food name":"Star fruit",
+    "Energy (kcal)":110,
+    "Protein (g)":0.79,
+    "Total Dietary Fibre (g)":2.81,
+    "Carbohydrate (g)":4.51,
+    "Total Fat (g)":0.39
+  },
+  {
+    "Food code":"E063",
+    "Food name":"Strawberry",
+    "Energy (kcal)":103,
+    "Protein (g)":0.97,
+    "Total Dietary Fibre (g)":2.5,
+    "Carbohydrate (g)":3.4,
+    "Total Fat (g)":0.56
+  },
+  {
+    "Food code":"E064",
+    "Food name":"Tamarind, pulp",
+    "Energy (kcal)":1207,
+    "Protein (g)":2.92,
+    "Total Dietary Fibre (g)":5.31,
+    "Carbohydrate (g)":67.35,
+    "Total Fat (g)":0.15
+  },
+  {
+    "Food code":"E065",
+    "Food name":"Water melon, dark green (sugar baby)",
+    "Energy (kcal)":85,
+    "Protein (g)":0.6,
+    "Total Dietary Fibre (g)":0.7,
+    "Carbohydrate (g)":3.86,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"E066",
+    "Food name":"Water melon, pale green",
+    "Energy (kcal)":70,
+    "Protein (g)":0.59,
+    "Total Dietary Fibre (g)":0.78,
+    "Carbohydrate (g)":3.02,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"E067",
+    "Food name":"Wood Apple",
+    "Energy (kcal)":327,
+    "Protein (g)":3.14,
+    "Total Dietary Fibre (g)":5.21,
+    "Carbohydrate (g)":7.52,
+    "Total Fat (g)":3.62
+  },
+  {
+    "Food code":"E068",
+    "Food name":"Zizyphus",
+    "Energy (kcal)":204,
+    "Protein (g)":1.34,
+    "Total Dietary Fibre (g)":3.73,
+    "Carbohydrate (g)":9.4,
+    "Total Fat (g)":0.35
+  },
+  {
+    "Food code":"F001",
+    "Food name":"Beet root",
+    "Energy (kcal)":149,
+    "Protein (g)":1.95,
+    "Total Dietary Fibre (g)":3.31,
+    "Carbohydrate (g)":6.18,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"F002",
+    "Food name":"Carrot, orange",
+    "Energy (kcal)":139,
+    "Protein (g)":0.95,
+    "Total Dietary Fibre (g)":4.18,
+    "Carbohydrate (g)":5.55,
+    "Total Fat (g)":0.47
+  },
+  {
+    "Food code":"F003",
+    "Food name":"Carrot, red",
+    "Energy (kcal)":160,
+    "Protein (g)":1.04,
+    "Total Dietary Fibre (g)":4.49,
+    "Carbohydrate (g)":6.71,
+    "Total Fat (g)":0.47
+  },
+  {
+    "Food code":"F004",
+    "Food name":"Colocasia",
+    "Energy (kcal)":372,
+    "Protein (g)":3.31,
+    "Total Dietary Fibre (g)":3.22,
+    "Carbohydrate (g)":17.85,
+    "Total Fat (g)":0.17
+  },
+  {
+    "Food code":"F005",
+    "Food name":"Lotus root",
+    "Energy (kcal)":332,
+    "Protein (g)":1.94,
+    "Total Dietary Fibre (g)":4.7,
+    "Carbohydrate (g)":14.67,
+    "Total Fat (g)":0.93
+  },
+  {
+    "Food code":"F006",
+    "Food name":"Potato, brown skin, big",
+    "Energy (kcal)":292,
+    "Protein (g)":1.54,
+    "Total Dietary Fibre (g)":1.71,
+    "Carbohydrate (g)":14.89,
+    "Total Fat (g)":0.23
+  },
+  {
+    "Food code":"F007",
+    "Food name":"Potato, brown skin, small",
+    "Energy (kcal)":255,
+    "Protein (g)":1.35,
+    "Total Dietary Fibre (g)":1.69,
+    "Carbohydrate (g)":12.9,
+    "Total Fat (g)":0.22
+  },
+  {
+    "Food code":"F008",
+    "Food name":"Potato, red skin",
+    "Energy (kcal)":306,
+    "Protein (g)":1.83,
+    "Total Dietary Fibre (g)":1.68,
+    "Carbohydrate (g)":15.43,
+    "Total Fat (g)":0.22
+  },
+  {
+    "Food code":"F009",
+    "Food name":"Radish, elongate, red skin",
+    "Energy (kcal)":134,
+    "Protein (g)":0.67,
+    "Total Dietary Fibre (g)":2.46,
+    "Carbohydrate (g)":6.71,
+    "Total Fat (g)":0.13
+  },
+  {
+    "Food code":"F010",
+    "Food name":"Radish, elongate, white skin",
+    "Energy (kcal)":135,
+    "Protein (g)":0.77,
+    "Total Dietary Fibre (g)":2.65,
+    "Carbohydrate (g)":6.56,
+    "Total Fat (g)":0.15
+  },
+  {
+    "Food code":"F011",
+    "Food name":"Radish, round, red skin",
+    "Energy (kcal)":130,
+    "Protein (g)":0.89,
+    "Total Dietary Fibre (g)":2.29,
+    "Carbohydrate (g)":6.07,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"F012",
+    "Food name":"Radish, round, white skin",
+    "Energy (kcal)":129,
+    "Protein (g)":0.8,
+    "Total Dietary Fibre (g)":2.37,
+    "Carbohydrate (g)":6.13,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"F013",
+    "Food name":"Sweet potato, brown skin",
+    "Energy (kcal)":456,
+    "Protein (g)":1.33,
+    "Total Dietary Fibre (g)":3.99,
+    "Carbohydrate (g)":24.25,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"F014",
+    "Food name":"Sweet potato, pink skin",
+    "Energy (kcal)":452,
+    "Protein (g)":1.27,
+    "Total Dietary Fibre (g)":3.94,
+    "Carbohydrate (g)":23.93,
+    "Total Fat (g)":0.33
+  },
+  {
+    "Food code":"F015",
+    "Food name":"Tapioca",
+    "Energy (kcal)":334,
+    "Protein (g)":1.03,
+    "Total Dietary Fibre (g)":4.61,
+    "Carbohydrate (g)":17.81,
+    "Total Fat (g)":0.2
+  },
+  {
+    "Food code":"F016",
+    "Food name":"Water Chestnut",
+    "Energy (kcal)":400,
+    "Protein (g)":0.86,
+    "Total Dietary Fibre (g)":3.02,
+    "Carbohydrate (g)":21.46,
+    "Total Fat (g)":0.37
+  },
+  {
+    "Food code":"F017",
+    "Food name":"Yam, elephant",
+    "Energy (kcal)":353,
+    "Protein (g)":2.56,
+    "Total Dietary Fibre (g)":4.17,
+    "Carbohydrate (g)":17.46,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"F018",
+    "Food name":"Yam, ordinary",
+    "Energy (kcal)":349,
+    "Protein (g)":2.18,
+    "Total Dietary Fibre (g)":4.08,
+    "Carbohydrate (g)":17.65,
+    "Total Fat (g)":0.17
+  },
+  {
+    "Food code":"F019",
+    "Food name":"Yam, wild",
+    "Energy (kcal)":430,
+    "Protein (g)":3.07,
+    "Total Dietary Fibre (g)":4.57,
+    "Carbohydrate (g)":20.95,
+    "Total Fat (g)":0.3
+  },
+  {
+    "Food code":"G001",
+    "Food name":"Chillies, green-1",
+    "Energy (kcal)":191,
+    "Protein (g)":2.62,
+    "Total Dietary Fibre (g)":4.86,
+    "Carbohydrate (g)":6.32,
+    "Total Fat (g)":0.73
+  },
+  {
+    "Food code":"G002",
+    "Food name":"Chillies, green-2",
+    "Energy (kcal)":167,
+    "Protein (g)":2.28,
+    "Total Dietary Fibre (g)":5.13,
+    "Carbohydrate (g)":5.27,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"G003",
+    "Food name":"Chillies, green-3",
+    "Energy (kcal)":169,
+    "Protein (g)":2.38,
+    "Total Dietary Fibre (g)":5.1,
+    "Carbohydrate (g)":5.23,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"G004",
+    "Food name":"Chillies, green-4",
+    "Energy (kcal)":190,
+    "Protein (g)":2.33,
+    "Total Dietary Fibre (g)":4.15,
+    "Carbohydrate (g)":6.63,
+    "Total Fat (g)":0.74
+  },
+  {
+    "Food code":"G005",
+    "Food name":"Chillies, green-5",
+    "Energy (kcal)":180,
+    "Protein (g)":2.01,
+    "Total Dietary Fibre (g)":3.95,
+    "Carbohydrate (g)":6.64,
+    "Total Fat (g)":0.65
+  },
+  {
+    "Food code":"G006",
+    "Food name":"Chillies, green-6",
+    "Energy (kcal)":175,
+    "Protein (g)":3.01,
+    "Total Dietary Fibre (g)":5.15,
+    "Carbohydrate (g)":5.31,
+    "Total Fat (g)":0.64
+  },
+  {
+    "Food code":"G007",
+    "Food name":"Chillies, green-7",
+    "Energy (kcal)":163,
+    "Protein (g)":2.12,
+    "Total Dietary Fibre (g)":4.95,
+    "Carbohydrate (g)":5.61,
+    "Total Fat (g)":0.6
+  },
+  {
+    "Food code":"G008",
+    "Food name":"Chillies, green - all varieties",
+    "Energy (kcal)":177,
+    "Protein (g)":2.36,
+    "Total Dietary Fibre (g)":4.77,
+    "Carbohydrate (g)":5.86,
+    "Total Fat (g)":0.72
+  },
+  {
+    "Food code":"G009",
+    "Food name":"Coriander leaves",
+    "Energy (kcal)":130,
+    "Protein (g)":3.52,
+    "Total Dietary Fibre (g)":4.66,
+    "Carbohydrate (g)":1.93,
+    "Total Fat (g)":0.7
+  },
+  {
+    "Food code":"G010",
+    "Food name":"Curry leaves",
+    "Energy (kcal)":266,
+    "Protein (g)":7.41,
+    "Total Dietary Fibre (g)":16.83,
+    "Carbohydrate (g)":4.51,
+    "Total Fat (g)":1.06
+  },
+  {
+    "Food code":"G011",
+    "Food name":"Garlic, big clove",
+    "Energy (kcal)":518,
+    "Protein (g)":6.92,
+    "Total Dietary Fibre (g)":5.22,
+    "Carbohydrate (g)":21.93,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"G012",
+    "Food name":"Garlic, small clove",
+    "Energy (kcal)":514,
+    "Protein (g)":6.75,
+    "Total Dietary Fibre (g)":5.47,
+    "Carbohydrate (g)":21.84,
+    "Total Fat (g)":0.14
+  },
+  {
+    "Food code":"G013",
+    "Food name":"Garlic, single clove, Kashmir",
+    "Energy (kcal)":523,
+    "Protein (g)":6.12,
+    "Total Dietary Fibre (g)":4.01,
+    "Carbohydrate (g)":23.46,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"G014",
+    "Food name":"Ginger, fresh",
+    "Energy (kcal)":230,
+    "Protein (g)":2.22,
+    "Total Dietary Fibre (g)":5.36,
+    "Carbohydrate (g)":8.97,
+    "Total Fat (g)":0.85
+  },
+  {
+    "Food code":"G015",
+    "Food name":"Mango ginger",
+    "Energy (kcal)":177,
+    "Protein (g)":1.45,
+    "Total Dietary Fibre (g)":4.74,
+    "Carbohydrate (g)":6.98,
+    "Total Fat (g)":0.7
+  },
+  {
+    "Food code":"G016",
+    "Food name":"Mint leaves",
+    "Energy (kcal)":155,
+    "Protein (g)":4.66,
+    "Total Dietary Fibre (g)":5.89,
+    "Carbohydrate (g)":2.39,
+    "Total Fat (g)":0.65
+  },
+  {
+    "Food code":"G017",
+    "Food name":"Onion, big",
+    "Energy (kcal)":201,
+    "Protein (g)":1.5,
+    "Total Dietary Fibre (g)":2.45,
+    "Carbohydrate (g)":9.56,
+    "Total Fat (g)":0.24
+  },
+  {
+    "Food code":"G018",
+    "Food name":"Onion, small",
+    "Energy (kcal)":237,
+    "Protein (g)":1.82,
+    "Total Dietary Fibre (g)":1.16,
+    "Carbohydrate (g)":11.58,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"G019",
+    "Food name":"Asafoetida",
+    "Energy (kcal)":1387,
+    "Protein (g)":6.34,
+    "Total Dietary Fibre (g)":5.13,
+    "Carbohydrate (g)":71.95,
+    "Total Fat (g)":1.26
+  },
+  {
+    "Food code":"G020",
+    "Food name":"Cardamom, green",
+    "Energy (kcal)":1067,
+    "Protein (g)":8.1,
+    "Total Dietary Fibre (g)":23.1,
+    "Carbohydrate (g)":47.76,
+    "Total Fat (g)":2.6
+  },
+  {
+    "Food code":"G021",
+    "Food name":"Cardamom, black",
+    "Energy (kcal)":1132,
+    "Protein (g)":6.69,
+    "Total Dietary Fibre (g)":23.46,
+    "Carbohydrate (g)":52.53,
+    "Total Fat (g)":2.8
+  },
+  {
+    "Food code":"G022",
+    "Food name":"Chillies, red",
+    "Energy (kcal)":990,
+    "Protein (g)":12.69,
+    "Total Dietary Fibre (g)":31.15,
+    "Carbohydrate (g)":29.46,
+    "Total Fat (g)":6.4
+  },
+  {
+    "Food code":"G023",
+    "Food name":"Cloves",
+    "Energy (kcal)":781,
+    "Protein (g)":5.86,
+    "Total Dietary Fibre (g)":34.52,
+    "Carbohydrate (g)":18.73,
+    "Total Fat (g)":8.41
+  },
+  {
+    "Food code":"G024",
+    "Food name":"Coriander seeds",
+    "Energy (kcal)":1125,
+    "Protein (g)":10.66,
+    "Total Dietary Fibre (g)":44.81,
+    "Carbohydrate (g)":12.98,
+    "Total Fat (g)":17.47
+  },
+  {
+    "Food code":"G025",
+    "Food name":"Cumin seeds",
+    "Energy (kcal)":1274,
+    "Protein (g)":13.91,
+    "Total Dietary Fibre (g)":30.35,
+    "Carbohydrate (g)":22.62,
+    "Total Fat (g)":16.64
+  },
+  {
+    "Food code":"G026",
+    "Food name":"Fenugreek seeds",
+    "Energy (kcal)":983,
+    "Protein (g)":25.41,
+    "Total Dietary Fibre (g)":47.55,
+    "Carbohydrate (g)":10.57,
+    "Total Fat (g)":5.72
+  },
+  {
+    "Food code":"G027",
+    "Food name":"Mace",
+    "Energy (kcal)":1488,
+    "Protein (g)":6.24,
+    "Total Dietary Fibre (g)":20.31,
+    "Carbohydrate (g)":26.51,
+    "Total Fat (g)":24.41
+  },
+  {
+    "Food code":"G028",
+    "Food name":"Nutmeg",
+    "Energy (kcal)":1940,
+    "Protein (g)":6.3,
+    "Total Dietary Fibre (g)":11.99,
+    "Carbohydrate (g)":27.64,
+    "Total Fat (g)":36.52
+  },
+  {
+    "Food code":"G029",
+    "Food name":"Omum",
+    "Energy (kcal)":1495,
+    "Protein (g)":15.89,
+    "Total Dietary Fibre (g)":20.58,
+    "Carbohydrate (g)":24.53,
+    "Total Fat (g)":21.11
+  },
+  {
+    "Food code":"G030",
+    "Food name":"Pippali",
+    "Energy (kcal)":906,
+    "Protein (g)":10.53,
+    "Total Dietary Fibre (g)":34.14,
+    "Carbohydrate (g)":35.7,
+    "Total Fat (g)":2.27
+  },
+  {
+    "Food code":"G031",
+    "Food name":"Pepper, black",
+    "Energy (kcal)":910,
+    "Protein (g)":10.12,
+    "Total Dietary Fibre (g)":33.16,
+    "Carbohydrate (g)":36.22,
+    "Total Fat (g)":2.74
+  },
+  {
+    "Food code":"G032",
+    "Food name":"Poppy seeds",
+    "Energy (kcal)":1768,
+    "Protein (g)":20.31,
+    "Total Dietary Fibre (g)":26.68,
+    "Carbohydrate (g)":12.37,
+    "Total Fat (g)":30.38
+  },
+  {
+    "Food code":"G033",
+    "Food name":"Turmeric powder",
+    "Energy (kcal)":1174,
+    "Protein (g)":7.66,
+    "Total Dietary Fibre (g)":21.38,
+    "Carbohydrate (g)":49.22,
+    "Total Fat (g)":5.03
+  },
+  {
+    "Food code":"H001",
+    "Food name":"Almond",
+    "Energy (kcal)":2549,
+    "Protein (g)":18.41,
+    "Total Dietary Fibre (g)":13.06,
+    "Carbohydrate (g)":3.04,
+    "Total Fat (g)":58.49
+  },
+  {
+    "Food code":"H002",
+    "Food name":"Arecanut, dried, brown",
+    "Energy (kcal)":1467,
+    "Protein (g)":5.78,
+    "Total Dietary Fibre (g)":11.44,
+    "Carbohydrate (g)":70.42,
+    "Total Fat (g)":4.35
+  },
+  {
+    "Food code":"H003",
+    "Food name":"Arecanut, dried, red color",
+    "Energy (kcal)":1477,
+    "Protein (g)":6.46,
+    "Total Dietary Fibre (g)":11.11,
+    "Carbohydrate (g)":70.27,
+    "Total Fat (g)":4.46
+  },
+  {
+    "Food code":"H004",
+    "Food name":"Arecanut, fresh",
+    "Energy (kcal)":1024,
+    "Protein (g)":2.73,
+    "Total Dietary Fibre (g)":7.63,
+    "Carbohydrate (g)":45.0,
+    "Total Fat (g)":5.51
+  },
+  {
+    "Food code":"H005",
+    "Food name":"Cashew nut",
+    "Energy (kcal)":2438,
+    "Protein (g)":18.78,
+    "Total Dietary Fibre (g)":3.86,
+    "Carbohydrate (g)":25.46,
+    "Total Fat (g)":45.2
+  },
+  {
+    "Food code":"H006",
+    "Food name":"Coconut, kernal, dry",
+    "Energy (kcal)":2611,
+    "Protein (g)":7.27,
+    "Total Dietary Fibre (g)":15.88,
+    "Carbohydrate (g)":8.01,
+    "Total Fat (g)":63.26
+  },
+  {
+    "Food code":"H007",
+    "Food name":"Coconut, kernel, fresh",
+    "Energy (kcal)":1711,
+    "Protein (g)":3.84,
+    "Total Dietary Fibre (g)":10.42,
+    "Carbohydrate (g)":6.3,
+    "Total Fat (g)":41.38
+  },
+  {
+    "Food code":"H008",
+    "Food name":"Garden cress, seeds",
+    "Energy (kcal)":1863,
+    "Protein (g)":23.36,
+    "Total Dietary Fibre (g)":8.27,
+    "Carbohydrate (g)":33.66,
+    "Total Fat (g)":23.74
+  },
+  {
+    "Food code":"H009",
+    "Food name":"Gingelly seeds, black",
+    "Energy (kcal)":2124,
+    "Protein (g)":19.17,
+    "Total Dietary Fibre (g)":17.16,
+    "Carbohydrate (g)":10.29,
+    "Total Fat (g)":43.1
+  },
+  {
+    "Food code":"H010",
+    "Food name":"Gingelly seeds, brown",
+    "Energy (kcal)":2161,
+    "Protein (g)":21.61,
+    "Total Dietary Fibre (g)":17.21,
+    "Carbohydrate (g)":9.76,
+    "Total Fat (g)":43.22
+  },
+  {
+    "Food code":"H011",
+    "Food name":"Gingelly seeds, white",
+    "Energy (kcal)":2174,
+    "Protein (g)":21.7,
+    "Total Dietary Fibre (g)":16.99,
+    "Carbohydrate (g)":10.83,
+    "Total Fat (g)":43.05
+  },
+  {
+    "Food code":"H012",
+    "Food name":"Ground nut",
+    "Energy (kcal)":2176,
+    "Protein (g)":23.65,
+    "Total Dietary Fibre (g)":10.38,
+    "Carbohydrate (g)":17.27,
+    "Total Fat (g)":39.63
+  },
+  {
+    "Food code":"H013",
+    "Food name":"Mustard seeds",
+    "Energy (kcal)":2132,
+    "Protein (g)":19.51,
+    "Total Dietary Fibre (g)":14.1,
+    "Carbohydrate (g)":16.8,
+    "Total Fat (g)":40.19
+  },
+  {
+    "Food code":"H014",
+    "Food name":"Linseeds",
+    "Energy (kcal)":1857,
+    "Protein (g)":18.55,
+    "Total Dietary Fibre (g)":26.17,
+    "Carbohydrate (g)":10.99,
+    "Total Fat (g)":35.67
+  },
+  {
+    "Food code":"H015",
+    "Food name":"Niger seeds, black",
+    "Energy (kcal)":2144,
+    "Protein (g)":18.92,
+    "Total Dietary Fibre (g)":10.93,
+    "Carbohydrate (g)":22.98,
+    "Total Fat (g)":38.61
+  },
+  {
+    "Food code":"H016",
+    "Food name":"Niger seeds, gray",
+    "Energy (kcal)":2128,
+    "Protein (g)":18.34,
+    "Total Dietary Fibre (g)":10.96,
+    "Carbohydrate (g)":20.59,
+    "Total Fat (g)":39.53
+  },
+  {
+    "Food code":"H017",
+    "Food name":"Pine seed",
+    "Energy (kcal)":2486,
+    "Protein (g)":12.55,
+    "Total Dietary Fibre (g)":3.79,
+    "Carbohydrate (g)":26.77,
+    "Total Fat (g)":48.79
+  },
+  {
+    "Food code":"H018",
+    "Food name":"Pistachio nuts",
+    "Energy (kcal)":2257,
+    "Protein (g)":23.35,
+    "Total Dietary Fibre (g)":10.64,
+    "Carbohydrate (g)":15.82,
+    "Total Fat (g)":42.49
+  },
+  {
+    "Food code":"H019",
+    "Food name":"Safflower seeds",
+    "Energy (kcal)":1981,
+    "Protein (g)":17.66,
+    "Total Dietary Fibre (g)":13.49,
+    "Carbohydrate (g)":30.18,
+    "Total Fat (g)":30.87
+  },
+  {
+    "Food code":"H020",
+    "Food name":"Sunflower seeds",
+    "Energy (kcal)":2453,
+    "Protein (g)":23.53,
+    "Total Dietary Fibre (g)":10.8,
+    "Carbohydrate (g)":6.85,
+    "Total Fat (g)":51.85
+  },
+  {
+    "Food code":"H021",
+    "Food name":"Walnut",
+    "Energy (kcal)":2809,
+    "Protein (g)":14.92,
+    "Total Dietary Fibre (g)":5.39,
+    "Carbohydrate (g)":10.14,
+    "Total Fat (g)":64.27
+  },
+  {
+    "Food code":"I001",
+    "Food name":"Jaggery, cane",
+    "Energy (kcal)":1480,
+    "Protein (g)":1.85,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":84.87,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"I002",
+    "Food name":"Sugarcane, juice",
+    "Energy (kcal)":242,
+    "Protein (g)":0.16,
+    "Total Dietary Fibre (g)":0.56,
+    "Carbohydrate (g)":13.11,
+    "Total Fat (g)":0.4
+  },
+  {
+    "Food code":"J001",
+    "Food name":"Button mushroom, fresh",
+    "Energy (kcal)":115,
+    "Protein (g)":3.68,
+    "Total Dietary Fibre (g)":3.11,
+    "Carbohydrate (g)":1.98,
+    "Total Fat (g)":0.42
+  },
+  {
+    "Food code":"J002",
+    "Food name":"Chicken mushroom, fresh",
+    "Energy (kcal)":89,
+    "Protein (g)":1.84,
+    "Total Dietary Fibre (g)":1.99,
+    "Carbohydrate (g)":2.76,
+    "Total Fat (g)":0.25
+  },
+  {
+    "Food code":"J003",
+    "Food name":"Shiitake mushroom, fresh",
+    "Energy (kcal)":243,
+    "Protein (g)":3.19,
+    "Total Dietary Fibre (g)":3.02,
+    "Carbohydrate (g)":8.98,
+    "Total Fat (g)":0.76
+  },
+  {
+    "Food code":"J004",
+    "Food name":"Oyster mushroom, dried",
+    "Energy (kcal)":1019,
+    "Protein (g)":19.04,
+    "Total Dietary Fibre (g)":39.12,
+    "Carbohydrate (g)":33.07,
+    "Total Fat (g)":2.86
+  },
+  {
+    "Food code":"K001",
+    "Food name":"Toddy",
+    "Energy (kcal)":101,
+    "Protein (g)":0.18,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":5.72,
+    "Total Fat (g)":0.03
+  },
+  {
+    "Food code":"K002",
+    "Food name":"Coconut Water",
+    "Energy (kcal)":64,
+    "Protein (g)":0.26,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":3.16,
+    "Total Fat (g)":0.16
+  },
+  {
+    "Food code":"L001",
+    "Food name":"Milk, whole, Buffalo",
+    "Energy (kcal)":449,
+    "Protein (g)":3.68,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":8.39,
+    "Total Fat (g)":6.58
+  },
+  {
+    "Food code":"L002",
+    "Food name":"Milk, whole, Cow",
+    "Energy (kcal)":305,
+    "Protein (g)":3.26,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":4.94,
+    "Total Fat (g)":4.48
+  },
+  {
+    "Food code":"L003",
+    "Food name":"Panner",
+    "Energy (kcal)":1079,
+    "Protein (g)":18.86,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":12.41,
+    "Total Fat (g)":14.78
+  },
+  {
+    "Food code":"L004",
+    "Food name":"Khoa",
+    "Energy (kcal)":1322,
+    "Protein (g)":16.34,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":16.53,
+    "Total Fat (g)":20.62
+  },
+  {
+    "Food code":"M001",
+    "Food name":"Egg, poultry, whole, raw",
+    "Energy (kcal)":564,
+    "Protein (g)":13.28,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":9.15
+  },
+  {
+    "Food code":"M002",
+    "Food name":"Egg, poultry, white, raw",
+    "Energy (kcal)":187,
+    "Protein (g)":10.84,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.06
+  },
+  {
+    "Food code":"M003",
+    "Food name":"Egg, poultry, yolk, raw",
+    "Energy (kcal)":1242,
+    "Protein (g)":15.74,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":26.34
+  },
+  {
+    "Food code":"M004",
+    "Food name":"Egg, poultry, whole, boiled",
+    "Energy (kcal)":618,
+    "Protein (g)":13.43,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":10.54
+  },
+  {
+    "Food code":"M005",
+    "Food name":"Egg, poultry, white, boiled",
+    "Energy (kcal)":220,
+    "Protein (g)":12.37,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.26
+  },
+  {
+    "Food code":"M006",
+    "Food name":"Egg, poultry, yolk, boiled",
+    "Energy (kcal)":1290,
+    "Protein (g)":16.13,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":27.46
+  },
+  {
+    "Food code":"M007",
+    "Food name":"Egg, poultry, omlet",
+    "Energy (kcal)":710,
+    "Protein (g)":16.53,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.6
+  },
+  {
+    "Food code":"M008",
+    "Food name":"Egg, country hen, whole, raw",
+    "Energy (kcal)":704,
+    "Protein (g)":13.14,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":13.0
+  },
+  {
+    "Food code":"M009",
+    "Food name":"Egg, country hen, whole, boiled",
+    "Energy (kcal)":767,
+    "Protein (g)":14.43,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":14.1
+  },
+  {
+    "Food code":"M010",
+    "Food name":"Egg, country hen, omlet",
+    "Energy (kcal)":855,
+    "Protein (g)":14.8,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":16.3
+  },
+  {
+    "Food code":"M011",
+    "Food name":"Egg, duck, whole, boiled",
+    "Energy (kcal)":738,
+    "Protein (g)":13.8,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":13.61
+  },
+  {
+    "Food code":"M012",
+    "Food name":"Egg, duck, whole, raw",
+    "Energy (kcal)":760,
+    "Protein (g)":14.6,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":13.83
+  },
+  {
+    "Food code":"M013",
+    "Food name":"Egg, duck, whole, omlet",
+    "Energy (kcal)":804,
+    "Protein (g)":15.1,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":14.8
+  },
+  {
+    "Food code":"M014",
+    "Food name":"Egg, quial, whole, raw",
+    "Energy (kcal)":635,
+    "Protein (g)":12.39,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.46
+  },
+  {
+    "Food code":"M015",
+    "Food name":"Egg, quial, whole, boiled",
+    "Energy (kcal)":647,
+    "Protein (g)":13.03,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.5
+  },
+  {
+    "Food code":"N001",
+    "Food name":"Chicken, poultry, leg, skinless",
+    "Energy (kcal)":1605,
+    "Protein (g)":19.44,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":12.64
+  },
+  {
+    "Food code":"N002",
+    "Food name":"Chicken, poultry, thigh, skinless",
+    "Energy (kcal)":836,
+    "Protein (g)":18.18,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":14.23
+  },
+  {
+    "Food code":"N003",
+    "Food name":"Chicken, poultry, breast, skinless",
+    "Energy (kcal)":704,
+    "Protein (g)":21.81,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":9.0
+  },
+  {
+    "Food code":"N004",
+    "Food name":"Chicken, poultry, wing, skinless",
+    "Energy (kcal)":807,
+    "Protein (g)":17.42,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":13.81
+  },
+  {
+    "Food code":"N005",
+    "Food name":"Poultry, chicken, liver",
+    "Energy (kcal)":518,
+    "Protein (g)":21.57,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.08
+  },
+  {
+    "Food code":"N006",
+    "Food name":"Poultry, chicken, gizzard",
+    "Energy (kcal)":386,
+    "Protein (g)":18.22,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.07
+  },
+  {
+    "Food code":"N007",
+    "Food name":"Country hen, leg, with skin",
+    "Energy (kcal)":723,
+    "Protein (g)":17.01,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.73
+  },
+  {
+    "Food code":"N008",
+    "Food name":"Country hen, thigh, with skin",
+    "Energy (kcal)":785,
+    "Protein (g)":18.29,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":12.82
+  },
+  {
+    "Food code":"N009",
+    "Food name":"Country hen, breast, with skin",
+    "Energy (kcal)":753,
+    "Protein (g)":22.08,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":10.2
+  },
+  {
+    "Food code":"N010",
+    "Food name":"Country hen, wing, with skin",
+    "Energy (kcal)":764,
+    "Protein (g)":18.65,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":12.09
+  },
+  {
+    "Food code":"N011",
+    "Food name":"Duck, meat, with skin",
+    "Energy (kcal)":547,
+    "Protein (g)":19.07,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.03
+  },
+  {
+    "Food code":"N012",
+    "Food name":"Emu, meat, skinless",
+    "Energy (kcal)":556,
+    "Protein (g)":22.65,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.62
+  },
+  {
+    "Food code":"N013",
+    "Food name":"Guinea fowl, meat, with skin",
+    "Energy (kcal)":469,
+    "Protein (g)":20.52,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.24
+  },
+  {
+    "Food code":"N014",
+    "Food name":"Pigeon, meat, with skin",
+    "Energy (kcal)":528,
+    "Protein (g)":17.94,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.03
+  },
+  {
+    "Food code":"N015",
+    "Food name":"Quail, meat, skinless",
+    "Energy (kcal)":576,
+    "Protein (g)":20.92,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.95
+  },
+  {
+    "Food code":"N016",
+    "Food name":"Turkey, leg, with skin",
+    "Energy (kcal)":647,
+    "Protein (g)":20.3,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.15
+  },
+  {
+    "Food code":"N017",
+    "Food name":"Turkey, thigh, with skin",
+    "Energy (kcal)":581,
+    "Protein (g)":20.46,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.31
+  },
+  {
+    "Food code":"N018",
+    "Food name":"Turkey, breast, with skin",
+    "Energy (kcal)":671,
+    "Protein (g)":21.96,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.04
+  },
+  {
+    "Food code":"N019",
+    "Food name":"Turkey, wing, with skin",
+    "Energy (kcal)":771,
+    "Protein (g)":21.91,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":10.77
+  },
+  {
+    "Food code":"O001",
+    "Food name":"Goat, shoulder, meat",
+    "Energy (kcal)":787,
+    "Protein (g)":20.33,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.94
+  },
+  {
+    "Food code":"O002",
+    "Food name":"Goat, chops",
+    "Energy (kcal)":568,
+    "Protein (g)":20.39,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.98
+  },
+  {
+    "Food code":"O003",
+    "Food name":"Goat, legs",
+    "Energy (kcal)":669,
+    "Protein (g)":22.07,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.94
+  },
+  {
+    "Food code":"O004",
+    "Food name":"Goat, brain",
+    "Energy (kcal)":533,
+    "Protein (g)":13.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.06
+  },
+  {
+    "Food code":"O005",
+    "Food name":"Goat, tongue",
+    "Energy (kcal)":789,
+    "Protein (g)":16.63,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":13.68
+  },
+  {
+    "Food code":"O006",
+    "Food name":"Goat, lungs",
+    "Energy (kcal)":401,
+    "Protein (g)":16.86,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.09
+  },
+  {
+    "Food code":"O007",
+    "Food name":"Goat, heart",
+    "Energy (kcal)":492,
+    "Protein (g)":19.38,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.4
+  },
+  {
+    "Food code":"O008",
+    "Food name":"Goat, liver",
+    "Energy (kcal)":526,
+    "Protein (g)":20.32,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.88
+  },
+  {
+    "Food code":"O009",
+    "Food name":"Goat, tripe",
+    "Energy (kcal)":386,
+    "Protein (g)":15.36,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.36
+  },
+  {
+    "Food code":"O010",
+    "Food name":"Goat, spleen",
+    "Energy (kcal)":401,
+    "Protein (g)":18.45,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.37
+  },
+  {
+    "Food code":"O011",
+    "Food name":"Goat, kidneys",
+    "Energy (kcal)":374,
+    "Protein (g)":15.6,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.93
+  },
+  {
+    "Food code":"O012",
+    "Food name":"Goat, tube (small intestine)",
+    "Energy (kcal)":525,
+    "Protein (g)":12.92,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.26
+  },
+  {
+    "Food code":"O013",
+    "Food name":"Goat, testis",
+    "Energy (kcal)":298,
+    "Protein (g)":12.32,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.39
+  },
+  {
+    "Food code":"O014",
+    "Food name":"Sheep, shoulder",
+    "Energy (kcal)":840,
+    "Protein (g)":18.24,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":14.31
+  },
+  {
+    "Food code":"O015",
+    "Food name":"Sheep, chops",
+    "Energy (kcal)":496,
+    "Protein (g)":18.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.15
+  },
+  {
+    "Food code":"O016",
+    "Food name":"Sheep, leg",
+    "Energy (kcal)":686,
+    "Protein (g)":21.42,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.69
+  },
+  {
+    "Food code":"O017",
+    "Food name":"Sheep, brain",
+    "Energy (kcal)":492,
+    "Protein (g)":13.05,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.29
+  },
+  {
+    "Food code":"O018",
+    "Food name":"Sheep, tongue",
+    "Energy (kcal)":783,
+    "Protein (g)":16.61,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":13.53
+  },
+  {
+    "Food code":"O019",
+    "Food name":"Sheep, lungs",
+    "Energy (kcal)":363,
+    "Protein (g)":16.12,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.41
+  },
+  {
+    "Food code":"O020",
+    "Food name":"Sheep, heart",
+    "Energy (kcal)":445,
+    "Protein (g)":18.19,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.66
+  },
+  {
+    "Food code":"O021",
+    "Food name":"Sheep, liver",
+    "Energy (kcal)":559,
+    "Protein (g)":22.26,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.87
+  },
+  {
+    "Food code":"O022",
+    "Food name":"Sheep, tripe",
+    "Energy (kcal)":435,
+    "Protein (g)":16.76,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.05
+  },
+  {
+    "Food code":"O023",
+    "Food name":"Sheep, spleen",
+    "Energy (kcal)":384,
+    "Protein (g)":16.02,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.02
+  },
+  {
+    "Food code":"O024",
+    "Food name":"Sheep, kidneys",
+    "Energy (kcal)":384,
+    "Protein (g)":16.22,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.92
+  },
+  {
+    "Food code":"O025",
+    "Food name":"Beef, shoulder",
+    "Energy (kcal)":889,
+    "Protein (g)":20.56,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":14.59
+  },
+  {
+    "Food code":"O026",
+    "Food name":"Beef, chops",
+    "Energy (kcal)":585,
+    "Protein (g)":19.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.71
+  },
+  {
+    "Food code":"O027",
+    "Food name":"Beef, round (leg)",
+    "Energy (kcal)":658,
+    "Protein (g)":22.64,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.38
+  },
+  {
+    "Food code":"O028",
+    "Food name":"Beef, brain",
+    "Energy (kcal)":523,
+    "Protein (g)":10.55,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":9.28
+  },
+  {
+    "Food code":"O029",
+    "Food name":"Beef, tongue",
+    "Energy (kcal)":731,
+    "Protein (g)":15.63,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":12.57
+  },
+  {
+    "Food code":"O030",
+    "Food name":"Beef, lungs",
+    "Energy (kcal)":351,
+    "Protein (g)":15.66,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.28
+  },
+  {
+    "Food code":"O031",
+    "Food name":"Beef, heart",
+    "Energy (kcal)":433,
+    "Protein (g)":17.68,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.57
+  },
+  {
+    "Food code":"O032",
+    "Food name":"Beef, liver",
+    "Energy (kcal)":499,
+    "Protein (g)":20.73,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.96
+  },
+  {
+    "Food code":"O033",
+    "Food name":"Beef, tripe",
+    "Energy (kcal)":316,
+    "Protein (g)":13.1,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.51
+  },
+  {
+    "Food code":"O034",
+    "Food name":"Beef, spleen",
+    "Energy (kcal)":378,
+    "Protein (g)":17.42,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.22
+  },
+  {
+    "Food code":"O035",
+    "Food name":"Beef, kidneys",
+    "Energy (kcal)":439,
+    "Protein (g)":17.09,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.01
+  },
+  {
+    "Food code":"O036",
+    "Food name":"Calf, shoulder",
+    "Energy (kcal)":633,
+    "Protein (g)":20.98,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.47
+  },
+  {
+    "Food code":"O037",
+    "Food name":"Calf, chops",
+    "Energy (kcal)":524,
+    "Protein (g)":22.47,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.85
+  },
+  {
+    "Food code":"O038",
+    "Food name":"Calf, round (leg)",
+    "Energy (kcal)":615,
+    "Protein (g)":21.1,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.92
+  },
+  {
+    "Food code":"O039",
+    "Food name":"Calf, brain",
+    "Energy (kcal)":448,
+    "Protein (g)":9.84,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.6
+  },
+  {
+    "Food code":"O040",
+    "Food name":"Calf, tongue",
+    "Energy (kcal)":737,
+    "Protein (g)":17.78,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.76
+  },
+  {
+    "Food code":"O041",
+    "Food name":"Calf, heart",
+    "Energy (kcal)":459,
+    "Protein (g)":18.84,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.75
+  },
+  {
+    "Food code":"O042",
+    "Food name":"Calf, liver",
+    "Energy (kcal)":503,
+    "Protein (g)":21.02,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.95
+  },
+  {
+    "Food code":"O043",
+    "Food name":"Calf, spleen",
+    "Energy (kcal)":379,
+    "Protein (g)":17.71,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.12
+  },
+  {
+    "Food code":"O044",
+    "Food name":"Calf, kidneys",
+    "Energy (kcal)":387,
+    "Protein (g)":15.16,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.5
+  },
+  {
+    "Food code":"O045",
+    "Food name":"Mithun, shoulder",
+    "Energy (kcal)":736,
+    "Protein (g)":19.05,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.14
+  },
+  {
+    "Food code":"O046",
+    "Food name":"Mithun, chops",
+    "Energy (kcal)":536,
+    "Protein (g)":18.19,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.12
+  },
+  {
+    "Food code":"O047",
+    "Food name":"Mithun, round (leg)",
+    "Energy (kcal)":485,
+    "Protein (g)":19.61,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.1
+  },
+  {
+    "Food code":"O048",
+    "Food name":"Pork, shoulder",
+    "Energy (kcal)":993,
+    "Protein (g)":17.41,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":18.83
+  },
+  {
+    "Food code":"O049",
+    "Food name":"Pork, chops",
+    "Energy (kcal)":748,
+    "Protein (g)":19.41,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":11.3
+  },
+  {
+    "Food code":"O050",
+    "Food name":"Pork, ham",
+    "Energy (kcal)":1006,
+    "Protein (g)":18.83,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":18.55
+  },
+  {
+    "Food code":"O051",
+    "Food name":"Pork, lungs",
+    "Energy (kcal)":358,
+    "Protein (g)":15.13,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.74
+  },
+  {
+    "Food code":"O052",
+    "Food name":"Pork, heart",
+    "Energy (kcal)":457,
+    "Protein (g)":16.31,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.87
+  },
+  {
+    "Food code":"O053",
+    "Food name":"Pork, liver",
+    "Energy (kcal)":484,
+    "Protein (g)":19.89,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.94
+  },
+  {
+    "Food code":"O054",
+    "Food name":"Pork, stomach",
+    "Energy (kcal)":550,
+    "Protein (g)":15.36,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.81
+  },
+  {
+    "Food code":"O055",
+    "Food name":"Pork, spleen",
+    "Energy (kcal)":357,
+    "Protein (g)":15.13,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.71
+  },
+  {
+    "Food code":"O056",
+    "Food name":"Pork, kidneys",
+    "Energy (kcal)":379,
+    "Protein (g)":14.35,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.65
+  },
+  {
+    "Food code":"O057",
+    "Food name":"Pork, tube (small intestine)",
+    "Energy (kcal)":587,
+    "Protein (g)":14.96,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.98
+  },
+  {
+    "Food code":"O058",
+    "Food name":"Hare, shoulder",
+    "Energy (kcal)":603,
+    "Protein (g)":21.13,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.58
+  },
+  {
+    "Food code":"O059",
+    "Food name":"Hare, chops",
+    "Energy (kcal)":445,
+    "Protein (g)":20.62,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.55
+  },
+  {
+    "Food code":"O060",
+    "Food name":"Hare, leg",
+    "Energy (kcal)":503,
+    "Protein (g)":20.52,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.16
+  },
+  {
+    "Food code":"O061",
+    "Food name":"Rabbit, shoulder",
+    "Energy (kcal)":635,
+    "Protein (g)":20.01,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":7.96
+  },
+  {
+    "Food code":"O062",
+    "Food name":"Rabbit, chops",
+    "Energy (kcal)":565,
+    "Protein (g)":22.61,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.88
+  },
+  {
+    "Food code":"O063",
+    "Food name":"Rabbit, leg",
+    "Energy (kcal)":584,
+    "Protein (g)":21.31,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.99
+  },
+  {
+    "Food code":"P001",
+    "Food name":"Allathi",
+    "Energy (kcal)":406,
+    "Protein (g)":21.77,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.98
+  },
+  {
+    "Food code":"P002",
+    "Food name":"Aluva",
+    "Energy (kcal)":434,
+    "Protein (g)":21.63,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.8
+  },
+  {
+    "Food code":"P003",
+    "Food name":"Anchovy",
+    "Energy (kcal)":367,
+    "Protein (g)":19.88,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.78
+  },
+  {
+    "Food code":"P004",
+    "Food name":"Ari fish",
+    "Energy (kcal)":415,
+    "Protein (g)":22.01,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.11
+  },
+  {
+    "Food code":"P005",
+    "Food name":"Betki",
+    "Energy (kcal)":284,
+    "Protein (g)":15.28,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.29
+  },
+  {
+    "Food code":"P006",
+    "Food name":"Black snapper",
+    "Energy (kcal)":377,
+    "Protein (g)":19.5,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.24
+  },
+  {
+    "Food code":"P007",
+    "Food name":"Bombay duck",
+    "Energy (kcal)":287,
+    "Protein (g)":13.53,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.03
+  },
+  {
+    "Food code":"P008",
+    "Food name":"Bommuralu",
+    "Energy (kcal)":485,
+    "Protein (g)":22.3,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.87
+  },
+  {
+    "Food code":"P009",
+    "Food name":"Cat fish",
+    "Energy (kcal)":456,
+    "Protein (g)":22.18,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.13
+  },
+  {
+    "Food code":"P010",
+    "Food name":"Chakla",
+    "Energy (kcal)":406,
+    "Protein (g)":20.21,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.68
+  },
+  {
+    "Food code":"P011",
+    "Food name":"Chappal",
+    "Energy (kcal)":317,
+    "Protein (g)":17.17,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.67
+  },
+  {
+    "Food code":"P012",
+    "Food name":"Chelu",
+    "Energy (kcal)":366,
+    "Protein (g)":20.02,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.7
+  },
+  {
+    "Food code":"P013",
+    "Food name":"Chembali",
+    "Energy (kcal)":406,
+    "Protein (g)":20.06,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.77
+  },
+  {
+    "Food code":"P014",
+    "Food name":"Eri meen",
+    "Energy (kcal)":454,
+    "Protein (g)":22.3,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.02
+  },
+  {
+    "Food code":"P015",
+    "Food name":"Gobro",
+    "Energy (kcal)":362,
+    "Protein (g)":19.37,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.88
+  },
+  {
+    "Food code":"P016",
+    "Food name":"Guitar fish",
+    "Energy (kcal)":400,
+    "Protein (g)":22.56,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.44
+  },
+  {
+    "Food code":"P017",
+    "Food name":"Hilsa",
+    "Energy (kcal)":1083,
+    "Protein (g)":21.8,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":18.49
+  },
+  {
+    "Food code":"P018",
+    "Food name":"Jallal",
+    "Energy (kcal)":420,
+    "Protein (g)":21.55,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.46
+  },
+  {
+    "Food code":"P019",
+    "Food name":"Jathi vela meen",
+    "Energy (kcal)":453,
+    "Protein (g)":22.45,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.92
+  },
+  {
+    "Food code":"P020",
+    "Food name":"Kadal bral",
+    "Energy (kcal)":368,
+    "Protein (g)":18.72,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.34
+  },
+  {
+    "Food code":"P021",
+    "Food name":"Kadali",
+    "Energy (kcal)":530,
+    "Protein (g)":22.07,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.2
+  },
+  {
+    "Food code":"P022",
+    "Food name":"Kalamaara",
+    "Energy (kcal)":523,
+    "Protein (g)":20.89,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.54
+  },
+  {
+    "Food code":"P023",
+    "Food name":"Kalava",
+    "Energy (kcal)":374,
+    "Protein (g)":19.38,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.2
+  },
+  {
+    "Food code":"P024",
+    "Food name":"Kanamayya",
+    "Energy (kcal)":367,
+    "Protein (g)":20.19,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.65
+  },
+  {
+    "Food code":"P025",
+    "Food name":"Kannadi paarai",
+    "Energy (kcal)":423,
+    "Protein (g)":22.09,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.27
+  },
+  {
+    "Food code":"P026",
+    "Food name":"Karimeen",
+    "Energy (kcal)":386,
+    "Protein (g)":19.68,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.38
+  },
+  {
+    "Food code":"P027",
+    "Food name":"Karnagawala",
+    "Energy (kcal)":363,
+    "Protein (g)":19.52,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.84
+  },
+  {
+    "Food code":"P028",
+    "Food name":"Kayrai",
+    "Energy (kcal)":454,
+    "Protein (g)":20.15,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.0
+  },
+  {
+    "Food code":"P029",
+    "Food name":"Kiriyan",
+    "Energy (kcal)":556,
+    "Protein (g)":22.49,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.7
+  },
+  {
+    "Food code":"P030",
+    "Food name":"Kite fish",
+    "Energy (kcal)":413,
+    "Protein (g)":23.07,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.56
+  },
+  {
+    "Food code":"P031",
+    "Food name":"Korka",
+    "Energy (kcal)":528,
+    "Protein (g)":23.72,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.36
+  },
+  {
+    "Food code":"P032",
+    "Food name":"Kulam paarai",
+    "Energy (kcal)":501,
+    "Protein (g)":21.62,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":3.6
+  },
+  {
+    "Food code":"P033",
+    "Food name":"Maagaa",
+    "Energy (kcal)":366,
+    "Protein (g)":20.11,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.67
+  },
+  {
+    "Food code":"P034",
+    "Food name":"Mackerel",
+    "Energy (kcal)":423,
+    "Protein (g)":21.51,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.53
+  },
+  {
+    "Food code":"P035",
+    "Food name":"Manda clathi",
+    "Energy (kcal)":398,
+    "Protein (g)":21.27,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.0
+  },
+  {
+    "Food code":"P036",
+    "Food name":"Matha",
+    "Energy (kcal)":389,
+    "Protein (g)":21.17,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.79
+  },
+  {
+    "Food code":"P037",
+    "Food name":"Milk fish",
+    "Energy (kcal)":442,
+    "Protein (g)":23.66,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.09
+  },
+  {
+    "Food code":"P038",
+    "Food name":"Moon fish",
+    "Energy (kcal)":526,
+    "Protein (g)":20.74,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.69
+  },
+  {
+    "Food code":"P039",
+    "Food name":"Mullet",
+    "Energy (kcal)":393,
+    "Protein (g)":20.23,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.32
+  },
+  {
+    "Food code":"P040",
+    "Food name":"Mural",
+    "Energy (kcal)":345,
+    "Protein (g)":19.04,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.58
+  },
+  {
+    "Food code":"P041",
+    "Food name":"Myil meen",
+    "Energy (kcal)":410,
+    "Protein (g)":22.89,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.56
+  },
+  {
+    "Food code":"P042",
+    "Food name":"Nalla bontha",
+    "Energy (kcal)":364,
+    "Protein (g)":19.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.72
+  },
+  {
+    "Food code":"P043",
+    "Food name":"Narba",
+    "Energy (kcal)":432,
+    "Protein (g)":21.95,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.6
+  },
+  {
+    "Food code":"P044",
+    "Food name":"Paarai",
+    "Energy (kcal)":435,
+    "Protein (g)":21.58,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.84
+  },
+  {
+    "Food code":"P045",
+    "Food name":"Padayappa",
+    "Energy (kcal)":360,
+    "Protein (g)":19.7,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.69
+  },
+  {
+    "Food code":"P046",
+    "Food name":"Pali kora",
+    "Energy (kcal)":394,
+    "Protein (g)":19.25,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.81
+  },
+  {
+    "Food code":"P047",
+    "Food name":"Pambada",
+    "Energy (kcal)":537,
+    "Protein (g)":21.95,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.44
+  },
+  {
+    "Food code":"P048",
+    "Food name":"Pandukopa",
+    "Energy (kcal)":360,
+    "Protein (g)":19.73,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.65
+  },
+  {
+    "Food code":"P049",
+    "Food name":"Parava",
+    "Energy (kcal)":467,
+    "Protein (g)":21.5,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.74
+  },
+  {
+    "Food code":"P050",
+    "Food name":"Parcus",
+    "Energy (kcal)":361,
+    "Protein (g)":19.87,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.62
+  },
+  {
+    "Food code":"P051",
+    "Food name":"Parrot fish",
+    "Energy (kcal)":375,
+    "Protein (g)":20.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.57
+  },
+  {
+    "Food code":"P052",
+    "Food name":"Perinkilichai",
+    "Energy (kcal)":387,
+    "Protein (g)":20.89,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.87
+  },
+  {
+    "Food code":"P053",
+    "Food name":"Phopat",
+    "Energy (kcal)":424,
+    "Protein (g)":22.05,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.33
+  },
+  {
+    "Food code":"P054",
+    "Food name":"Piranha",
+    "Energy (kcal)":549,
+    "Protein (g)":20.46,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.43
+  },
+  {
+    "Food code":"P055",
+    "Food name":"Pomfret, black",
+    "Energy (kcal)":515,
+    "Protein (g)":18.91,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.83
+  },
+  {
+    "Food code":"P056",
+    "Food name":"Pomfret, snub nose",
+    "Energy (kcal)":375,
+    "Protein (g)":21.05,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.46
+  },
+  {
+    "Food code":"P057",
+    "Food name":"Pomfret, white",
+    "Energy (kcal)":513,
+    "Protein (g)":19.02,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.12
+  },
+  {
+    "Food code":"P058",
+    "Food name":"Pranel",
+    "Energy (kcal)":405,
+    "Protein (g)":19.69,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.89
+  },
+  {
+    "Food code":"P059",
+    "Food name":"Pulli paarai",
+    "Energy (kcal)":399,
+    "Protein (g)":20.06,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.55
+  },
+  {
+    "Food code":"P060",
+    "Food name":"Queen fish",
+    "Energy (kcal)":400,
+    "Protein (g)":20.97,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.17
+  },
+  {
+    "Food code":"P061",
+    "Food name":"Raai fish",
+    "Energy (kcal)":430,
+    "Protein (g)":21.61,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.69
+  },
+  {
+    "Food code":"P062",
+    "Food name":"Raai vanthu",
+    "Energy (kcal)":410,
+    "Protein (g)":19.39,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.17
+  },
+  {
+    "Food code":"P063",
+    "Food name":"Rani",
+    "Energy (kcal)":377,
+    "Protein (g)":18.83,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.49
+  },
+  {
+    "Food code":"P064",
+    "Food name":"Ray fish, bow head, spotted",
+    "Energy (kcal)":349,
+    "Protein (g)":19.03,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.7
+  },
+  {
+    "Food code":"P065",
+    "Food name":"Red snapper",
+    "Energy (kcal)":437,
+    "Protein (g)":22.79,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.34
+  },
+  {
+    "Food code":"P066",
+    "Food name":"Red snapper, small",
+    "Energy (kcal)":451,
+    "Protein (g)":21.5,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.3
+  },
+  {
+    "Food code":"P067",
+    "Food name":"Sadaya",
+    "Energy (kcal)":462,
+    "Protein (g)":20.68,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.97
+  },
+  {
+    "Food code":"P068",
+    "Food name":"Salmon",
+    "Energy (kcal)":721,
+    "Protein (g)":20.97,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":9.86
+  },
+  {
+    "Food code":"P069",
+    "Food name":"Sangada",
+    "Energy (kcal)":443,
+    "Protein (g)":20.26,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.67
+  },
+  {
+    "Food code":"P070",
+    "Food name":"Sankata paarai",
+    "Energy (kcal)":434,
+    "Protein (g)":21.87,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.68
+  },
+  {
+    "Food code":"P071",
+    "Food name":"Sardine",
+    "Energy (kcal)":637,
+    "Protein (g)":17.91,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":8.99
+  },
+  {
+    "Food code":"P072",
+    "Food name":"Shark",
+    "Energy (kcal)":398,
+    "Protein (g)":21.6,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.83
+  },
+  {
+    "Food code":"P073",
+    "Food name":"Shark, hammer head",
+    "Energy (kcal)":432,
+    "Protein (g)":23.4,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.8
+  },
+  {
+    "Food code":"P074",
+    "Food name":"Shark, spotted",
+    "Energy (kcal)":384,
+    "Protein (g)":20.95,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.75
+  },
+  {
+    "Food code":"P075",
+    "Food name":"Shelavu",
+    "Energy (kcal)":446,
+    "Protein (g)":22.46,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.74
+  },
+  {
+    "Food code":"P076",
+    "Food name":"Silan",
+    "Energy (kcal)":633,
+    "Protein (g)":22.72,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.68
+  },
+  {
+    "Food code":"P077",
+    "Food name":"Silk fish",
+    "Energy (kcal)":408,
+    "Protein (g)":20.65,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.53
+  },
+  {
+    "Food code":"P078",
+    "Food name":"Silver carp",
+    "Energy (kcal)":555,
+    "Protein (g)":21.71,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.17
+  },
+  {
+    "Food code":"P079",
+    "Food name":"Sole fish",
+    "Energy (kcal)":367,
+    "Protein (g)":19.05,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.18
+  },
+  {
+    "Food code":"P080",
+    "Food name":"Stingray",
+    "Energy (kcal)":408,
+    "Protein (g)":23.98,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.68
+  },
+  {
+    "Food code":"P081",
+    "Food name":"Tarlava",
+    "Energy (kcal)":414,
+    "Protein (g)":21.72,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.2
+  },
+  {
+    "Food code":"P082",
+    "Food name":"Tholam",
+    "Energy (kcal)":432,
+    "Protein (g)":20.78,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.13
+  },
+  {
+    "Food code":"P083",
+    "Food name":"Tilapia",
+    "Energy (kcal)":349,
+    "Protein (g)":18.48,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.08
+  },
+  {
+    "Food code":"P084",
+    "Food name":"Tuna",
+    "Energy (kcal)":470,
+    "Protein (g)":24.5,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.44
+  },
+  {
+    "Food code":"P085",
+    "Food name":"Tuna, striped",
+    "Energy (kcal)":403,
+    "Protein (g)":21.28,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.12
+  },
+  {
+    "Food code":"P086",
+    "Food name":"Valava",
+    "Energy (kcal)":410,
+    "Protein (g)":21.8,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.06
+  },
+  {
+    "Food code":"P087",
+    "Food name":"Vanjaram",
+    "Energy (kcal)":570,
+    "Protein (g)":22.28,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.18
+  },
+  {
+    "Food code":"P088",
+    "Food name":"Vela meen",
+    "Energy (kcal)":537,
+    "Protein (g)":22.16,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":4.34
+  },
+  {
+    "Food code":"P089",
+    "Food name":"Vora",
+    "Energy (kcal)":422,
+    "Protein (g)":20.14,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.14
+  },
+  {
+    "Food code":"P090",
+    "Food name":"Whale shark",
+    "Energy (kcal)":401,
+    "Protein (g)":21.83,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.82
+  },
+  {
+    "Food code":"P091",
+    "Food name":"Xiphinis",
+    "Energy (kcal)":370,
+    "Protein (g)":19.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.88
+  },
+  {
+    "Food code":"P092",
+    "Food name":"Eggs, Cat fish",
+    "Energy (kcal)":600,
+    "Protein (g)":24.68,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":5.28
+  },
+  {
+    "Food code":"Q001",
+    "Food name":"Crab",
+    "Energy (kcal)":343,
+    "Protein (g)":10.23,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.41
+  },
+  {
+    "Food code":"Q002",
+    "Food name":"Crab, sea",
+    "Energy (kcal)":283,
+    "Protein (g)":15.36,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.6
+  },
+  {
+    "Food code":"Q003",
+    "Food name":"Lobster, brown",
+    "Energy (kcal)":292,
+    "Protein (g)":15.96,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.56
+  },
+  {
+    "Food code":"Q004",
+    "Food name":"Lobster, king siz e",
+    "Energy (kcal)":375,
+    "Protein (g)":18.54,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.78
+  },
+  {
+    "Food code":"Q005",
+    "Food name":"Mud crab",
+    "Energy (kcal)":190,
+    "Protein (g)":10.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.55
+  },
+  {
+    "Food code":"Q006",
+    "Food name":"Oyster",
+    "Energy (kcal)":252,
+    "Protein (g)":9.51,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.44
+  },
+  {
+    "Food code":"Q007",
+    "Food name":"Tiger prawns, brown",
+    "Energy (kcal)":273,
+    "Protein (g)":14.85,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.56
+  },
+  {
+    "Food code":"Q008",
+    "Food name":"Tiger Prawns, orange",
+    "Energy (kcal)":270,
+    "Protein (g)":14.25,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.74
+  },
+  {
+    "Food code":"R001",
+    "Food name":"Clam, green shell",
+    "Energy (kcal)":243,
+    "Protein (g)":12.14,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.98
+  },
+  {
+    "Food code":"R002",
+    "Food name":"Clam, white shell, ribbed",
+    "Energy (kcal)":250,
+    "Protein (g)":11.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.34
+  },
+  {
+    "Food code":"R003",
+    "Food name":"Octopus",
+    "Energy (kcal)":334,
+    "Protein (g)":14.71,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.12
+  },
+  {
+    "Food code":"R004",
+    "Food name":"Squid, black",
+    "Energy (kcal)":335,
+    "Protein (g)":16.1,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.07
+  },
+  {
+    "Food code":"R005",
+    "Food name":"Squid, hard shell",
+    "Energy (kcal)":320,
+    "Protein (g)":16.82,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.93
+  },
+  {
+    "Food code":"R006",
+    "Food name":"Squid, red",
+    "Energy (kcal)":329,
+    "Protein (g)":16.25,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.44
+  },
+  {
+    "Food code":"R007",
+    "Food name":"Squid, white, small",
+    "Energy (kcal)":353,
+    "Protein (g)":17.41,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":1.15
+  },
+  {
+    "Food code":"S001",
+    "Food name":"Cat fish",
+    "Energy (kcal)":518,
+    "Protein (g)":15.86,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":6.24
+  },
+  {
+    "Food code":"S002",
+    "Food name":"Catla",
+    "Energy (kcal)":394,
+    "Protein (g)":17.94,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.15
+  },
+  {
+    "Food code":"S003",
+    "Food name":"Freshwater Eel",
+    "Energy (kcal)":451,
+    "Protein (g)":20.41,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.63
+  },
+  {
+    "Food code":"S004",
+    "Food name":"Gold fish",
+    "Energy (kcal)":396,
+    "Protein (g)":16.91,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.94
+  },
+  {
+    "Food code":"S005",
+    "Food name":"Pangas",
+    "Energy (kcal)":852,
+    "Protein (g)":17.12,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":16.77
+  },
+  {
+    "Food code":"S006",
+    "Food name":"Rohu",
+    "Energy (kcal)":428,
+    "Protein (g)":19.71,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":2.39
+  },
+  {
+    "Food code":"S007",
+    "Food name":"Crab",
+    "Energy (kcal)":327,
+    "Protein (g)":13.23,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.89
+  },
+  {
+    "Food code":"S008",
+    "Food name":"Prawns, big",
+    "Energy (kcal)":380,
+    "Protein (g)":19.24,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.52
+  },
+  {
+    "Food code":"S009",
+    "Food name":"Prawns, small",
+    "Energy (kcal)":297,
+    "Protein (g)":13.07,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.78
+  },
+  {
+    "Food code":"S010",
+    "Food name":"Tiger prawns",
+    "Energy (kcal)":284,
+    "Protein (g)":14.24,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.66
+  },
+  {
+    "Food code":"T001",
+    "Food name":"Coconut oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T002",
+    "Food name":"Corn oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T003",
+    "Food name":"Cotton seed oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T004",
+    "Food name":"Gingelly oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T005",
+    "Food name":"Groundnut oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T006",
+    "Food name":"Mustard oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T007",
+    "Food name":"Palm oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T008",
+    "Food name":"Rice bran oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T009",
+    "Food name":"Safflower oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T010",
+    "Food name":"Safflower oil (blended)",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T011",
+    "Food name":"Soyabean oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T012",
+    "Food name":"Sunflower oil",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T013",
+    "Food name":"Ghee",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  },
+  {
+    "Food code":"T014",
+    "Food name":"Vanaspati",
+    "Energy (kcal)":0,
+    "Protein (g)":0.0,
+    "Total Dietary Fibre (g)":0.0,
+    "Carbohydrate (g)":0.0,
+    "Total Fat (g)":0.0
+  }
+]
+    </script>
+
+    <!-- App Logic -->
+    <script>
+
+    // ================= LOGIN LOGIC =================
+    const loginScreen = document.getElementById('login-screen');
+    const appContainer = document.getElementById('app-container');
+    const userNameSpan = document.getElementById('user-name');
+
+    // 1. Guest Login
+    function loginAsGuest() {
+        loginScreen.style.display = 'none';
+        appContainer.style.display = 'block';
+        userNameSpan.textContent = 'Guest User';
+    }
+
+    // 2. Google Login Callback
+    function handleCredentialResponse(response) {
+        // Decode the JWT token to get user info
+        const responsePayload = decodeJwtResponse(response.credential);
+        
+        console.log("ID: " + responsePayload.sub);
+        console.log('Full Name: ' + responsePayload.name);
+        console.log('Given Name: ' + responsePayload.given_name);
+        console.log('Image URL: ' + responsePayload.picture);
+        console.log("Email: " + responsePayload.email);
+
+        // Update UI
+        userNameSpan.textContent = responsePayload.name;
+        
+        // Switch screens
+        loginScreen.style.display = 'none';
+        appContainer.style.display = 'block';
+    }
+
+    // Helper to decode JWT (JSON Web Token) returned by Google
+    function decodeJwtResponse(token) {
+        var base64Url = token.split('.')[1];
+        var base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+        var jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+            return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+        }).join(''));
+
+        return JSON.parse(jsonPayload);
+    }
+
+    // 3. Logout
+    function logout() {
+        // Reloads the page to reset state (simplest way for client-side only app)
+        location.reload();
+    }
+    // ===============================================
+
+
+    // ---- 1. Load IFCT data and populate dropdown ----
+    const rawIfct = (document.getElementById('ifct-data').textContent || '[]').trim() || '[]';
+    let FOODS = [];
+    try {
+        FOODS = JSON.parse(rawIfct);
+    } catch (e) {
+        console.error('Error parsing IFCT JSON. Make sure it is a valid JSON array.', e);
+        FOODS = [];
+    }
+
+    // Sort foods alphabetically by name
+    FOODS.sort((a, b) => {
+        const n1 = a["Food name"] || "";
+        const n2 = b["Food name"] || "";
+        return n1.localeCompare(n2);
+    });
+
+    let foodOptionsHTML = '<option value="">Select Food</option>';
+    FOODS.forEach((food, idx) => {
+        const name = food["Food name"] || ("Food " + idx);
+        foodOptionsHTML += `<option value="${idx}">${name}</option>`;
+    });
+
+    let foodItemCounter = 1; 
+
+    document.addEventListener('DOMContentLoaded', () => {
+        const firstFoodSelect = document.getElementById('food-select-0');
+        if (firstFoodSelect) {
+            firstFoodSelect.innerHTML = foodOptionsHTML || '<option value="">No foods loaded</option>';
+        }
+    });
+
+    function addFoodItem() {
+        const container = document.getElementById('food-inputs');
+        const idx = foodItemCounter++;
+        const row = document.createElement('div');
+        row.className = 'food-item row align-items-center';
+        row.id = `food-item-${idx}`;
+        row.innerHTML = `
+            <div class="col-md-4 mb-2 mb-md-0">
+                <select class="form-select" id="food-select-${idx}">
+                    ${foodOptionsHTML}
+                </select>
+            </div>
+            <div class="col-md-4 mb-2 mb-md-0">
+                <select class="form-select" id="quantity-select-${idx}">
+                    <option value="">Select Quantity (g)</option>
+                    <option value="50">50g</option>
+                    <option value="100">100g</option>
+                    <option value="150">150g</option>
+                    <option value="200">200g</option>
+                </select>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <button class="btn btn-danger btn-sm" onclick="removeFoodItem(${idx})">
+                    <i class="fas fa-trash"></i> Remove
+                </button>
+            </div>
+        `;
+        container.appendChild(row);
+    }
+
+    function removeFoodItem(idx) {
+        const row = document.getElementById(`food-item-${idx}`);
+        if (row) row.remove();
+        if (document.querySelectorAll('.food-item').length === 0) {
+            addFoodItem();
+        }
+    }
+
+    // ---- 2. Nutrient Calculation ----
+    function calculateNutrients() {
+        const rows = document.querySelectorAll('.food-item');
+        let totals = { energy: 0, protein: 0, fibre: 0, carb: 0, fat: 0 };
+        let anySelection = false;
+
+        rows.forEach(row => {
+            const foodSelect = row.querySelector('select[id^="food-select"]');
+            const qtySelect = row.querySelector('select[id^="quantity-select"]');
+            if (!foodSelect || !qtySelect) return;
+
+            const foodIdx = parseInt(foodSelect.value, 10);
+            const qty = parseFloat(qtySelect.value);
+
+            if (isNaN(foodIdx) || isNaN(qty)) return;
+            const food = FOODS[foodIdx];
+            if (!food) return;
+
+            anySelection = true;
+            // IFCT values assumed per 100g
+            const factor = qty / 100.0;
+            totals.energy += (food["Energy (kcal)"] || 0) * factor;
+            totals.protein += (food["Protein (g)"] || 0) * factor;
+            totals.fibre  += (food["Total Dietary Fibre (g)"] || 0) * factor;
+            totals.carb   += (food["Carbohydrate (g)"] || 0) * factor;
+            totals.fat    += (food["Total Fat (g)"] || 0) * factor;
+        });
+
+        if (!anySelection) {
+            alert("Please select at least one food and quantity.");
+            return;
+        }
+
+        // Show totals
+        const display = document.getElementById('nutrients-display');
+        display.style.display = 'flex';
+        document.getElementById('energy').textContent  = totals.energy.toFixed(1);
+        document.getElementById('protein').textContent = totals.protein.toFixed(1);
+        document.getElementById('fibre').textContent   = totals.fibre.toFixed(1);
+        document.getElementById('carb').textContent    = totals.carb.toFixed(1);
+        document.getElementById('fat').textContent     = totals.fat.toFixed(1);
+
+        updateNextMealHelper(totals);
+    }
+
+    // ---- 3. Next-Meal Helper ----
+    function updateNextMealHelper(totals) {
+        const digestionInfo = document.getElementById('digestion-info');
+        digestionInfo.style.display = 'block';
+
+        const energy = totals.energy;
+        const fat = totals.fat;
+
+        let digestionTime;
+        if (energy <= 350 && fat <= 10) {
+            digestionTime = 2.5; 
+        } else if (energy <= 700 && fat <= 20) {
+            digestionTime = 3.5; 
+        } else {
+            digestionTime = 4.5; 
+        }
+
+        document.getElementById('digestion-time').textContent = digestionTime.toFixed(1);
+        const percent = Math.min(100, Math.max(20, (digestionTime / 5) * 100));
+        document.getElementById('digestion-progress').style.width = percent + '%';
+
+        const now = new Date();
+        const nextMeal = new Date(now.getTime() + digestionTime * 60 * 60 * 1000);
+        document.getElementById('next-meal-time').textContent = formatTime(nextMeal);
+
+        const gapText = buildNutritionGapText(totals);
+        document.getElementById('nutrition-gap').textContent = gapText;
+
+        renderRecommendations(totals);
+    }
+
+    function formatTime(date) {
+        let hours = date.getHours();
+        const minutes = date.getMinutes().toString().padStart(2, '0');
+        const ampm = hours >= 12 ? 'PM' : 'AM';
+        hours = hours % 12;
+        if (hours === 0) hours = 12;
+        return `${hours}:${minutes} ${ampm}`;
+    }
+
+    function buildNutritionGapText(totals) {
+        const { energy, protein, fibre, carb, fat } = totals;
+        const tags = [];
+
+        if (energy < 350)      tags.push('light in calories');
+        else if (energy <= 700) tags.push('moderate in calories');
+        else                   tags.push('quite calorie-dense');
+
+        if (protein < 15)      tags.push('low in protein');
+        if (fibre < 5)         tags.push('low in fibre');
+        if (carb > 90)         tags.push('high in carbohydrates');
+
+        let sentence = 'This meal is ' + tags.join(', ') + '. ';
+        let advice = 'For your next meal, try to ';
+        const advParts = [];
+        if (protein < 15) advParts.push('add a good protein source');
+        if (fibre < 5)    advParts.push('include more fibre');
+        if (carb > 90)    advParts.push('reduce carbs');
+
+        if (advParts.length === 0) advice += 'keep things balanced.';
+        else advice += advParts.join(', ') + '.';
+
+        return sentence + advice;
+    }
+
+    // ---- 4. Purely Indian meal suggestions ----
+    const INDIAN_MEALS = [
+        {
+            id: 'dal_roti_salad',
+            title: 'Dal Tadka with 2 Phulkas & Kachumber',
+            tagline: 'Classic North Indian thali vibe with good protein and fibre.',
+            tags: ['High protein', 'Fibre-rich', 'Balanced'],
+            focus: { protein: true, fibre: true, balanced: true },
+            recipe: {
+                ingredients: [
+                    '1/2 cup cooked arhar or moong dal',
+                    '1 tsp ghee or oil for tadka',
+                    '2 small whole-wheat phulkas',
+                    '1/2 cup kachumber (onion, tomato, cucumber, coriander, lemon)',
+                    'Spices: cumin, mustard, turmeric, chilli, coriander powder, salt'
+                ],
+                steps: [
+                    'Cook dal with water, turmeric and salt till soft.',
+                    'Prepare a tadka with cumin/mustard, chilli and coriander powder in 1 tsp ghee or oil.',
+                    'Add the tadka to the dal and simmer for a few minutes.',
+                    'Roast phulkas on direct flame without oil.',
+                    'Mix chopped onion, tomato, cucumber, coriander, lemon and salt for kachumber.',
+                    'Serve hot dal with phulkas and kachumber on the side.'
+                ]
+            }
+        },
+        {
+            id: 'sprouts_bhel',
+            title: 'Sprouted Moong & Chana Bhel',
+            tagline: 'Light chaat-style salad that hits protein + fibre without feeling heavy.',
+            tags: ['High protein', 'High fibre', 'Light'],
+            focus: { protein: true, fibre: true, light: true },
+            recipe: {
+                ingredients: [
+                    '1/2 cup sprouted moong (lightly steamed if needed)',
+                    '1/4 cup boiled kala chana',
+                    'Chopped onion, tomato, cucumber, green chilli',
+                    'Coriander leaves, lemon juice',
+                    '1–2 tsp imli or green chutney',
+                    'Chaat masala, black salt, roasted peanuts (optional)'
+                ],
+                steps: [
+                    'In a bowl, add sprouted moong and boiled kala chana.',
+                    'Mix in finely chopped onion, tomato, cucumber and green chilli.',
+                    'Add coriander leaves, lemon juice and chutney as per taste.',
+                    'Sprinkle chaat masala and black salt.',
+                    'Top with a few roasted peanuts for crunch.',
+                    'Toss and serve immediately as a light, high-protein snack.'
+                ]
+            }
+        },
+        {
+            id: 'sambar_idli',
+            title: 'Vegetable Sambar with 2 Idlis / Little Brown Rice',
+            tagline: 'South Indian comfort with lentils + vegetables for a balanced plate.',
+            tags: ['Balanced', 'Fibre-rich', 'South Indian'],
+            focus: { balanced: true, fibre: true },
+            recipe: {
+                ingredients: [
+                    '1/3 cup cooked tur dal or mixed dal',
+                    'Mixed vegetables (carrot, pumpkin, beans, drumstick)',
+                    'Tamarind pulp, sambar powder, turmeric, salt',
+                    '2 small idlis or 1/2 cup cooked brown rice',
+                    '1 tsp oil + mustard seeds, curry leaves for tadka'
+                ],
+                steps: [
+                    'Cook dal till soft and mash lightly.',
+                    'In another pan, cook mixed vegetables with water, turmeric and salt.',
+                    'Add tamarind pulp and sambar powder, simmer till vegetables are done.',
+                    'Mix in the cooked dal and adjust water for desired consistency.',
+                    'Do a tadka with mustard seeds and curry leaves in 1 tsp oil and pour over the sambar.',
+                    'Serve hot with 2 idlis or a small portion of brown rice.'
+                ]
+            }
+        },
+        {
+            id: 'paneer_bhurji_roti',
+            title: 'Paneer Bhurji with Multigrain Roti',
+            tagline: 'Great when your last meal was low in protein – classic Indian paneer.',
+            tags: ['High protein', 'Vegetarian', 'Moderate carbs'],
+            focus: { protein: true },
+            recipe: {
+                ingredients: [
+                    '50–60 g crumbled paneer',
+                    'Chopped onion, tomato, capsicum, green chilli',
+                    '1 tsp oil or ghee',
+                    'Spices: cumin, turmeric, chilli powder, garam masala, salt',
+                    '1–2 multigrain rotis'
+                ],
+                steps: [
+                    'Heat oil/ghee in a pan, add cumin and let it splutter.',
+                    'Add chopped onion and sauté till translucent.',
+                    'Add tomato and capsicum, cook till soft.',
+                    'Mix in spices and salt.',
+                    'Add crumbled paneer, toss well and cook for 2–3 minutes.',
+                    'Serve hot with 1–2 multigrain rotis.'
+                ]
+            }
+        },
+        {
+            id: 'fish_curry_salad',
+            title: 'Light Fish Curry with Steamed Rice & Salad',
+            tagline: 'Lean non-veg Indian option for a strong protein boost.',
+            tags: ['High protein', 'Non-veg', 'Balanced'],
+            focus: { protein: true, balanced: true, light: true },
+            recipe: {
+                ingredients: [
+                    '80–100 g firm fish pieces (rohu, surmai, etc.)',
+                    'Onion, tomato, ginger-garlic paste',
+                    '1 tsp oil, spices (turmeric, chilli, coriander, garam masala)',
+                    'Curry leaves, mustard seeds',
+                    '1/2 cup cooked steamed rice',
+                    'Small side salad (cucumber, carrot, onion, lemon)'
+                ],
+                steps: [
+                    'Marinate fish with turmeric, chilli and salt for 10–15 minutes.',
+                    'Heat oil, add mustard seeds and curry leaves.',
+                    'Add onion and sauté till golden; add ginger-garlic and cook.',
+                    'Add tomato and dry spices; cook till masala leaves oil.',
+                    'Add water for gravy, bring to boil and gently slide in fish pieces.',
+                    'Simmer till fish is cooked through.',
+                    'Serve hot with a small portion of steamed rice and salad.'
+                ]
+            }
+        }
+    ];
+
+    function renderRecommendations(totals) {
+        const { protein, fibre } = totals;
+        const recommendationsDiv = document.getElementById('recommendations');
+        recommendationsDiv.innerHTML = '';
+
+        const needsProtein = protein < 15;
+        const needsFibre = fibre < 5;
+
+        let candidates = INDIAN_MEALS.filter(m => {
+            if (needsProtein && m.focus.protein) return true;
+            if (needsFibre && m.focus.fibre) return true;
+            if (!needsProtein && !needsFibre && m.focus.balanced) return true;
+            return false;
+        });
+        
+        if(candidates.length === 0) candidates = INDIAN_MEALS.slice(0, 2);
+
+        // Deduplicate
+        candidates = [...new Set(candidates)]; 
+
+        candidates.forEach(meal => {
+            const col = document.createElement('div');
+            col.className = 'col-md-4 mb-3';
+            col.innerHTML = `
+                <div class="nutrient-card recommendation-card h-100 p-3" onclick="showRecipe('${meal.id}')">
+                    <h5 class="mb-1">${meal.title}</h5>
+                    <p class="small text-muted mb-2">${meal.tagline}</p>
+                    <small class="text-primary">Tap for recipe</small>
+                </div>
+            `;
+            recommendationsDiv.appendChild(col);
+        });
+    }
+
+    function showRecipe(mealId) {
+        const meal = INDIAN_MEALS.find(m => m.id === mealId);
+        if (!meal) return;
+        document.getElementById('recipeTitle').textContent = meal.title;
+        document.getElementById('recipeBody').innerHTML = `
+            <h6>Ingredients</h6><ul>${meal.recipe.ingredients.map(i=>`<li>${i}</li>`).join('')}</ul>
+            <h6>Steps</h6><ol>${meal.recipe.steps.map(s=>`<li>${s}</li>`).join('')}</ol>
+        `;
+        const modal = new bootstrap.Modal(document.getElementById('recipeModal'));
+        modal.show();
+    }
+    </script>
+</body>
+</html>
